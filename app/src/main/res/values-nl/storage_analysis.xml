@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Opslaganalyse</string>
+    <string name="disk_analysis_note">Vind grote bestanden en mappen</string>
+    <string name="disk_map">Kaart</string>
+    <string name="disk_tree">Boom</string>
+    <string name="disk_largest">Grootste bestanden</string>
+    <string name="disk_source">Kies bron</string>
+    <string name="disk_whole">Volledige opslag</string>
+    <string name="disk_more">Meer tonen</string>
+    <string name="disk_expanded">Uitgeklapt</string>
+    <string name="disk_collapsed">Ingeklapt</string>
+    <string name="disk_scanned">Gescand</string>
+    <string name="disk_open_in_manager">Map openen in bestandsbeheer</string>
+</resources>

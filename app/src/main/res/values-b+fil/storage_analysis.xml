@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Pagsusuri ng storage</string>
+    <string name="disk_analysis_note">Hanapin ang malalaking file at folder</string>
+    <string name="disk_map">Mapa</string>
+    <string name="disk_tree">Tree</string>
+    <string name="disk_largest">Pinakamalalaking file</string>
+    <string name="disk_source">Pumili ng source</string>
+    <string name="disk_whole">Buong storage</string>
+    <string name="disk_more">Magpakita pa</string>
+    <string name="disk_expanded">Pinalawak</string>
+    <string name="disk_collapsed">Pinaliit</string>
+    <string name="disk_scanned">Nasuri</string>
+    <string name="disk_open_in_manager">Buksan ang folder sa file manager</string>
+</resources>

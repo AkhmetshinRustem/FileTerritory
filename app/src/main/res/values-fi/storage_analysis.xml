@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Tallennustilan analyysi</string>
+    <string name="disk_analysis_note">Etsi suuret tiedostot ja kansiot</string>
+    <string name="disk_map">Kartta</string>
+    <string name="disk_tree">Puu</string>
+    <string name="disk_largest">Suurimmat tiedostot</string>
+    <string name="disk_source">Valitse lähde</string>
+    <string name="disk_whole">Koko tallennustila</string>
+    <string name="disk_more">Näytä lisää</string>
+    <string name="disk_expanded">Laajennettu</string>
+    <string name="disk_collapsed">Tiivistetty</string>
+    <string name="disk_scanned">Tarkistettu</string>
+    <string name="disk_open_in_manager">Avaa kansio tiedostonhallinnassa</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">ذخیرے کا تجزیہ</string>
+    <string name="disk_analysis_note">بڑی فائلیں اور فولڈر تلاش کریں</string>
+    <string name="disk_map">نقشہ</string>
+    <string name="disk_tree">درخت</string>
+    <string name="disk_largest">سب سے بڑی فائلیں</string>
+    <string name="disk_source">ذریعہ منتخب کریں</string>
+    <string name="disk_whole">پورا ذخیرہ</string>
+    <string name="disk_more">مزید دکھائیں</string>
+    <string name="disk_expanded">کشادہ</string>
+    <string name="disk_collapsed">سمٹا ہوا</string>
+    <string name="disk_scanned">جانچ مکمل</string>
+    <string name="disk_open_in_manager">فائل مینیجر میں فولڈر کھولیں</string>
+</resources>

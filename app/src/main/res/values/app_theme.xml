@@ -1,0 +1,69 @@
+<resources>
+    <color name="surface_base">#11171E</color>
+    <color name="surface_panel">#1B242D</color>
+    <color name="surface_control">#273541</color>
+    <color name="ink_primary">#EDF4F7</color>
+    <color name="ink_secondary">#ADBFCB</color>
+    <color name="accent_teal">#79DEC8</color>
+    <color name="control_ripple">#3979DEC8</color>
+    <color name="menu_danger">#FFAAA8</color>
+
+    <style name="AppTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/accent_teal</item>
+        <item name="android:colorControlActivated">@color/accent_teal</item>
+        <item name="android:colorControlNormal">@color/ink_secondary</item>
+        <item name="android:colorControlHighlight">@color/control_ripple</item>
+        <item name="android:colorBackground">@color/surface_base</item>
+        <item name="android:colorBackgroundFloating">@color/surface_panel</item>
+        <item name="android:textColorPrimary">@color/ink_primary</item>
+        <item name="android:textColorSecondary">@color/ink_secondary</item>
+        <item name="android:windowBackground">@color/surface_base</item>
+        <item name="android:buttonStyle">@style/AppButton</item>
+        <item name="android:alertDialogTheme">@style/AppDialog</item>
+        <item name="android:listPreferredItemHeight">48dp</item>
+        <item name="android:listPreferredItemHeightSmall">48dp</item>
+    </style>
+
+    <style name="AppDialogBase" parent="android:style/Theme.Material.Dialog.Alert">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:colorAccent">@color/accent_teal</item>
+        <item name="android:colorControlActivated">@color/accent_teal</item>
+        <item name="android:colorControlNormal">@color/ink_secondary</item>
+        <item name="android:colorControlHighlight">@color/control_ripple</item>
+        <item name="android:colorBackgroundFloating">@color/surface_panel</item>
+        <item name="android:textColorPrimary">@color/ink_primary</item>
+        <item name="android:textColorSecondary">@color/ink_secondary</item>
+        <item name="android:windowBackground">@drawable/dialog_surface</item>
+        <item name="android:windowMinWidthMajor">420dp</item>
+        <item name="android:buttonBarButtonStyle">@style/AppDialogButton</item>
+        <item name="android:listPreferredItemHeight">48dp</item>
+        <item name="android:listPreferredItemHeightSmall">48dp</item>
+    </style>
+
+    <style name="AppButton" parent="android:style/Widget.Material.Button">
+        <item name="android:background">@drawable/button_surface</item>
+        <item name="android:textColor">@color/ink_primary</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:paddingHorizontal">12dp</item>
+        <item name="android:paddingVertical">6dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="AppDialogButton" parent="android:style/Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/accent_teal</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:minWidth">48dp</item>
+        <item name="android:stateListAnimator">@null</item>
+    </style>
+
+    <style name="AppDialog" parent="AppDialogBase">
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+</resources>

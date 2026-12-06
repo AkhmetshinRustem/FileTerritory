@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Phân tích bộ nhớ</string>
+    <string name="disk_analysis_note">Tìm các tệp và thư mục lớn</string>
+    <string name="disk_map">Bản đồ</string>
+    <string name="disk_tree">Cây thư mục</string>
+    <string name="disk_largest">Tệp lớn nhất</string>
+    <string name="disk_source">Chọn nguồn</string>
+    <string name="disk_whole">Toàn bộ bộ nhớ</string>
+    <string name="disk_more">Hiện thêm</string>
+    <string name="disk_expanded">Đã mở rộng</string>
+    <string name="disk_collapsed">Đã thu gọn</string>
+    <string name="disk_scanned">Đã quét</string>
+    <string name="disk_open_in_manager">Mở thư mục trong trình quản lý tệp</string>
+</resources>

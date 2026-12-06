@@ -1,0 +1,20 @@
+<resources>
+    <string name="ssh_terminal">Terminale SSH</string>
+    <string name="ssh_files">File del server</string>
+    <string name="settings_appearance">Aspetto</string>
+    <string name="settings_catalog">Navigazione nelle cartelle</string>
+    <string name="settings_media">Riproduzione e foto</string>
+    <string name="create">Nuova cartella</string>
+    <string name="select_all">Seleziona tutto</string>
+    <string name="clear_selection">Deseleziona tutto</string>
+    <string name="paste_action">Incolla</string>
+    <string name="filter_all">Tutti</string>
+    <string name="search_files_only">Solo file</string>
+    <string name="filter_folders">Cartelle</string>
+    <string name="search_exact">Nome esatto</string>
+    <string name="search_nested">Includi sottocartelle</string>
+    <string name="search_recursive_hint">Parte del nome del file o della cartella</string>
+    <string name="ssh_title">Server SSH</string>
+    <string name="ssh_card_note">Terminale e file del server</string>
+    <string name="no_matches">Nessun risultato.</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">저장공간 분석</string>
+    <string name="disk_analysis_note">용량이 큰 파일과 폴더 찾기</string>
+    <string name="disk_map">지도</string>
+    <string name="disk_tree">트리</string>
+    <string name="disk_largest">가장 큰 파일</string>
+    <string name="disk_source">대상 선택</string>
+    <string name="disk_whole">전체 저장공간</string>
+    <string name="disk_more">더 보기</string>
+    <string name="disk_expanded">펼쳐짐</string>
+    <string name="disk_collapsed">접힘</string>
+    <string name="disk_scanned">검사됨</string>
+    <string name="disk_open_in_manager">파일 관리자에서 폴더 열기</string>
+</resources>

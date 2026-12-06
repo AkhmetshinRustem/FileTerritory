@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Stocare</string>
+    <string name="favorites">Dosarele mele</string>
+    <string name="settings">Setări</string>
+    <string name="language">Limbă</string>
+    <string name="converter">Convertor</string>
+    <string name="converter_choose">Alege fișierul</string>
+    <string name="cancel">Anulează</string>
+    <string name="save">Salvează</string>
+    <string name="share_item">Distribuie</string>
+    <string name="search_recursive">Caută</string>
+    <string name="conversion_recent">Fișiere recente</string>
+    <string name="about_app">Despre aplicație</string>
+    <string name="settings_short">Setări</string>
+</resources>

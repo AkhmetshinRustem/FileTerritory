@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">स्टोरेज</string>
+    <string name="favorites">मेरे फ़ोल्डर</string>
+    <string name="settings">सेटिंग</string>
+    <string name="language">भाषा</string>
+    <string name="converter">कन्वर्टर</string>
+    <string name="converter_choose">फ़ाइल चुनें</string>
+    <string name="cancel">रद्द करें</string>
+    <string name="save">सहेजें</string>
+    <string name="share_item">शेयर करें</string>
+    <string name="search_recursive">खोजें</string>
+    <string name="conversion_recent">हाल की फ़ाइलें</string>
+    <string name="about_app">ऐप के बारे में</string>
+    <string name="settings_short">सेटिंग</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <item type="id" name="photo_zoom_in" />
+    <item type="id" name="photo_zoom_out" />
+    <item type="id" name="photo_details" />
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">স্টোরেজ বিশ্লেষণ</string>
+    <string name="disk_analysis_note">বড় ফাইল ও ফোল্ডার খুঁজুন</string>
+    <string name="disk_map">মানচিত্র</string>
+    <string name="disk_tree">ট্রি</string>
+    <string name="disk_largest">সবচেয়ে বড় ফাইল</string>
+    <string name="disk_source">উৎস বেছে নিন</string>
+    <string name="disk_whole">সম্পূর্ণ স্টোরেজ</string>
+    <string name="disk_more">আরও দেখান</string>
+    <string name="disk_expanded">প্রসারিত</string>
+    <string name="disk_collapsed">সংকুচিত</string>
+    <string name="disk_scanned">স্ক্যান হয়েছে</string>
+    <string name="disk_open_in_manager">ফাইল ম্যানেজারে ফোল্ডার খুলুন</string>
+</resources>

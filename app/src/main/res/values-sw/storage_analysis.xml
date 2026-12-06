@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Uchanganuzi wa hifadhi</string>
+    <string name="disk_analysis_note">Tafuta faili na folda kubwa</string>
+    <string name="disk_map">Ramani</string>
+    <string name="disk_tree">Mti</string>
+    <string name="disk_largest">Faili kubwa zaidi</string>
+    <string name="disk_source">Chagua chanzo</string>
+    <string name="disk_whole">Hifadhi yote</string>
+    <string name="disk_more">Onyesha zaidi</string>
+    <string name="disk_expanded">Imepanuliwa</string>
+    <string name="disk_collapsed">Imekunjwa</string>
+    <string name="disk_scanned">Zimechanganuliwa</string>
+    <string name="disk_open_in_manager">Fungua folda katika kidhibiti faili</string>
+</resources>

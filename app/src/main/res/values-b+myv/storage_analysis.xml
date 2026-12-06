@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Кирдеманть ванномась</string>
+    <string name="disk_analysis_note">Вешнемс покш файлт ды папкат</string>
+    <string name="disk_map">Карта</string>
+    <string name="disk_tree">Чувто</string>
+    <string name="disk_largest">Покш файлт</string>
+    <string name="disk_source">Кочкамс лисьманть</string>
+    <string name="disk_whole">Весень кирдемась</string>
+    <string name="disk_more">Невтемс седе ламо</string>
+    <string name="disk_expanded">Панжозь</string>
+    <string name="disk_collapsed">Пекстазь</string>
+    <string name="disk_scanned">Ваннозь</string>
+    <string name="disk_open_in_manager">Панжомс папканть файлань менеджерсэ</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Tárhely</string>
+    <string name="favorites">Saját mappák</string>
+    <string name="settings">Beállítások</string>
+    <string name="language">Nyelv</string>
+    <string name="converter">Konverter</string>
+    <string name="converter_choose">Fájl kiválasztása</string>
+    <string name="cancel">Mégse</string>
+    <string name="save">Mentés</string>
+    <string name="share_item">Megosztás</string>
+    <string name="search_recursive">Keresés</string>
+    <string name="conversion_recent">Legutóbbi fájlok</string>
+    <string name="about_app">Az alkalmazás névjegye</string>
+    <string name="settings_short">Beállítások</string>
+</resources>

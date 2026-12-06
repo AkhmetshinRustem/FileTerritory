@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analiza stocării</string>
+    <string name="disk_analysis_note">Găsește fișiere și dosare mari</string>
+    <string name="disk_map">Hartă</string>
+    <string name="disk_tree">Arbore</string>
+    <string name="disk_largest">Cele mai mari fișiere</string>
+    <string name="disk_source">Alege sursa</string>
+    <string name="disk_whole">Întregul spațiu</string>
+    <string name="disk_more">Afișează mai multe</string>
+    <string name="disk_expanded">Extins</string>
+    <string name="disk_collapsed">Restrâns</string>
+    <string name="disk_scanned">Verificate</string>
+    <string name="disk_open_in_manager">Deschide dosarul în managerul de fișiere</string>
+</resources>

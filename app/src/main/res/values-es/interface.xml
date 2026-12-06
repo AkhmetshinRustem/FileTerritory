@@ -1,0 +1,15 @@
+<resources>
+    <string name="search_files_only">Solo archivos</string>
+    <string name="search_exact">Nombre exacto</string>
+    <string name="search_nested">Incluir subcarpetas</string>
+    <string name="ocr_scan_mode">Modo de reconocimiento de página</string>
+    <string name="ocr_scan_auto">Automático</string>
+    <string name="ocr_scan_faded">Escaneo desvanecido</string>
+    <string name="ocr_scan_sparse">Texto disperso</string>
+    <string name="conversion_reading">Leyendo el archivo de origen</string>
+    <string name="conversion_recognizing">Reconociendo texto</string>
+    <string name="conversion_writing">Guardando el resultado</string>
+    <string name="conversion_elapsed">Tiempo transcurrido %1$s</string>
+    <string name="conversion_media_position">Duración de medios procesada %1$s</string>
+    <string name="search_progress">Revisados %1$d · Encontrados %2$d</string>
+</resources>

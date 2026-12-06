@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">ストレージ</string>
+    <string name="favorites">マイフォルダー</string>
+    <string name="settings">設定</string>
+    <string name="language">言語</string>
+    <string name="converter">コンバーター</string>
+    <string name="converter_choose">ファイルを選択</string>
+    <string name="cancel">キャンセル</string>
+    <string name="save">保存</string>
+    <string name="share_item">共有</string>
+    <string name="search_recursive">検索</string>
+    <string name="conversion_recent">最近使ったファイル</string>
+    <string name="about_app">アプリについて</string>
+    <string name="settings_short">設定</string>
+</resources>

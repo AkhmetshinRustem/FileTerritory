@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Αποθήκευση</string>
+    <string name="favorites">Οι φάκελοί μου</string>
+    <string name="settings">Ρυθμίσεις</string>
+    <string name="language">Γλώσσα</string>
+    <string name="converter">Μετατροπέας</string>
+    <string name="converter_choose">Επιλογή αρχείου</string>
+    <string name="cancel">Ακύρωση</string>
+    <string name="save">Αποθήκευση</string>
+    <string name="share_item">Κοινοποίηση</string>
+    <string name="search_recursive">Αναζήτηση</string>
+    <string name="conversion_recent">Πρόσφατα αρχεία</string>
+    <string name="about_app">Σχετικά</string>
+    <string name="settings_short">Ρυθμίσεις</string>
+</resources>

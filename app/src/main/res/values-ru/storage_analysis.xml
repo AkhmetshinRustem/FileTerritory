@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Анализ памяти</string>
+    <string name="disk_analysis_note">Крупные файлы и папки на карте и в дереве</string>
+    <string name="disk_map">Карта</string>
+    <string name="disk_tree">Дерево</string>
+    <string name="disk_largest">Крупные файлы</string>
+    <string name="disk_source">Выбрать источник</string>
+    <string name="disk_whole">Весь носитель</string>
+    <string name="disk_more">Показать ещё</string>
+    <string name="disk_expanded">Развёрнуто</string>
+    <string name="disk_collapsed">Свёрнуто</string>
+    <string name="disk_scanned">Проверено</string>
+    <string name="disk_open_in_manager">Открыть папку в файловом менеджере</string>
+</resources>

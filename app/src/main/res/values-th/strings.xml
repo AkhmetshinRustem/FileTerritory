@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">พื้นที่จัดเก็บ</string>
+    <string name="favorites">โฟลเดอร์ของฉัน</string>
+    <string name="settings">การตั้งค่า</string>
+    <string name="language">ภาษา</string>
+    <string name="converter">ตัวแปลงไฟล์</string>
+    <string name="converter_choose">เลือกไฟล์</string>
+    <string name="cancel">ยกเลิก</string>
+    <string name="save">บันทึก</string>
+    <string name="share_item">แชร์</string>
+    <string name="search_recursive">ค้นหา</string>
+    <string name="conversion_recent">ไฟล์ล่าสุด</string>
+    <string name="about_app">เกี่ยวกับแอป</string>
+    <string name="settings_short">การตั้งค่า</string>
+</resources>

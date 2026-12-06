@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analýza úložiště</string>
+    <string name="disk_analysis_note">Najděte velké soubory a složky</string>
+    <string name="disk_map">Mapa</string>
+    <string name="disk_tree">Strom</string>
+    <string name="disk_largest">Největší soubory</string>
+    <string name="disk_source">Vybrat zdroj</string>
+    <string name="disk_whole">Celé úložiště</string>
+    <string name="disk_more">Zobrazit více</string>
+    <string name="disk_expanded">Rozbaleno</string>
+    <string name="disk_collapsed">Sbaleno</string>
+    <string name="disk_scanned">Zkontrolováno</string>
+    <string name="disk_open_in_manager">Otevřít složku ve správci souborů</string>
+</resources>

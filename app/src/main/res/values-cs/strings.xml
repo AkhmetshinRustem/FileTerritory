@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Úložiště</string>
+    <string name="favorites">Moje složky</string>
+    <string name="settings">Nastavení</string>
+    <string name="language">Jazyk</string>
+    <string name="converter">Převodník</string>
+    <string name="converter_choose">Vybrat soubor</string>
+    <string name="cancel">Zrušit</string>
+    <string name="save">Uložit</string>
+    <string name="share_item">Sdílet</string>
+    <string name="search_recursive">Hledat</string>
+    <string name="conversion_recent">Poslední soubory</string>
+    <string name="about_app">O aplikaci</string>
+    <string name="settings_short">Nastavení</string>
+</resources>

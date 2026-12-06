@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Сховища</string>
+    <string name="favorites">Мої папки</string>
+    <string name="settings">Налаштування</string>
+    <string name="language">Мова</string>
+    <string name="converter">Конвертер</string>
+    <string name="converter_choose">Вибрати файл</string>
+    <string name="cancel">Скасувати</string>
+    <string name="save">Зберегти</string>
+    <string name="share_item">Поділитися</string>
+    <string name="search_recursive">Пошук</string>
+    <string name="conversion_recent">Нещодавні файли</string>
+    <string name="about_app">Про програму</string>
+    <string name="settings_short">Налаштування</string>
+</resources>

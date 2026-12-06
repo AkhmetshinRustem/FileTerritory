@@ -1,0 +1,19 @@
+.gradle/
+.gradle-local/
+.android-tools/
+.tmp/
+local.properties
+**/build/
+*.jks
+*.keystore
+.idea/
+
+*.apk
+*.hprof
+
+# Locally restored FFmpegKit binaries
+/app/libs/ffmpeg-kit-full-gpl-*.jar
+/app/src/main/jniLibs/*/libav*.so
+/app/src/main/jniLibs/*/libffmpegkit*.so
+/app/src/main/jniLibs/*/libsw*.so
+/app/src/main/jniLibs/*/libc++_shared.so

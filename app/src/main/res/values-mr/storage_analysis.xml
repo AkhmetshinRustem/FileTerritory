@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">स्टोरेज विश्लेषण</string>
+    <string name="disk_analysis_note">मोठ्या फाइल्स आणि फोल्डर शोधा</string>
+    <string name="disk_map">नकाशा</string>
+    <string name="disk_tree">वृक्ष</string>
+    <string name="disk_largest">सर्वांत मोठ्या फाइल्स</string>
+    <string name="disk_source">स्रोत निवडा</string>
+    <string name="disk_whole">संपूर्ण स्टोरेज</string>
+    <string name="disk_more">आणखी दाखवा</string>
+    <string name="disk_expanded">विस्तारित</string>
+    <string name="disk_collapsed">आकुंचित</string>
+    <string name="disk_scanned">स्कॅन केले</string>
+    <string name="disk_open_in_manager">फाइल व्यवस्थापकात फोल्डर उघडा</string>
+</resources>

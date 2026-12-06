@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">ਸਟੋਰੇਜ ਵਿਸ਼ਲੇਸ਼ਣ</string>
+    <string name="disk_analysis_note">ਵੱਡੀਆਂ ਫ਼ਾਈਲਾਂ ਅਤੇ ਫੋਲਡਰ ਲੱਭੋ</string>
+    <string name="disk_map">ਨਕਸ਼ਾ</string>
+    <string name="disk_tree">ਟ੍ਰੀ</string>
+    <string name="disk_largest">ਸਭ ਤੋਂ ਵੱਡੀਆਂ ਫ਼ਾਈਲਾਂ</string>
+    <string name="disk_source">ਸਰੋਤ ਚੁਣੋ</string>
+    <string name="disk_whole">ਪੂਰੀ ਸਟੋਰੇਜ</string>
+    <string name="disk_more">ਹੋਰ ਦਿਖਾਓ</string>
+    <string name="disk_expanded">ਵਿਸਤਾਰਿਆ</string>
+    <string name="disk_collapsed">ਸਮੇਟਿਆ</string>
+    <string name="disk_scanned">ਸਕੈਨ ਕੀਤਾ</string>
+    <string name="disk_open_in_manager">ਫ਼ਾਈਲ ਮੈਨੇਜਰ ਵਿੱਚ ਫੋਲਡਰ ਖੋਲ੍ਹੋ</string>
+</resources>

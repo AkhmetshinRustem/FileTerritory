@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Pamięć</string>
+    <string name="favorites">Moje foldery</string>
+    <string name="settings">Ustawienia</string>
+    <string name="language">Język</string>
+    <string name="converter">Konwerter</string>
+    <string name="converter_choose">Wybierz plik</string>
+    <string name="cancel">Anuluj</string>
+    <string name="save">Zapisz</string>
+    <string name="share_item">Udostępnij</string>
+    <string name="search_recursive">Szukaj</string>
+    <string name="conversion_recent">Ostatnie pliki</string>
+    <string name="about_app">O aplikacji</string>
+    <string name="settings_short">Ustawienia</string>
+</resources>

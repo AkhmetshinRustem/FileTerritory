@@ -1,0 +1,7 @@
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetLeft="12dp" android:insetRight="12dp" android:insetTop="8dp" android:insetBottom="8dp">
+    <shape>
+        <solid android:color="@color/surface_panel"/>
+        <corners android:radius="24dp"/>
+    </shape>
+</inset>

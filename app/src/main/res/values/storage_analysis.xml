@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Storage analysis</string>
+    <string name="disk_analysis_note">Find large files and folders</string>
+    <string name="disk_map">Map</string>
+    <string name="disk_tree">Tree</string>
+    <string name="disk_largest">Largest files</string>
+    <string name="disk_source">Choose source</string>
+    <string name="disk_whole">Entire storage</string>
+    <string name="disk_more">Show more</string>
+    <string name="disk_expanded">Expanded</string>
+    <string name="disk_collapsed">Collapsed</string>
+    <string name="disk_scanned">Scanned</string>
+    <string name="disk_open_in_manager">Open folder in file manager</string>
+</resources>

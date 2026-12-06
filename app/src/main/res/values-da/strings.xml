@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Lager</string>
+    <string name="favorites">Mine mapper</string>
+    <string name="settings">Indstillinger</string>
+    <string name="language">Sprog</string>
+    <string name="converter">Konverter</string>
+    <string name="converter_choose">Vælg fil</string>
+    <string name="cancel">Annuller</string>
+    <string name="save">Gem</string>
+    <string name="share_item">Del</string>
+    <string name="search_recursive">Søg</string>
+    <string name="conversion_recent">Seneste filer</string>
+    <string name="about_app">Om appen</string>
+    <string name="settings_short">Indstillinger</string>
+</resources>

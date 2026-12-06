@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Lagringsanalys</string>
+    <string name="disk_analysis_note">Hitta stora filer och mappar</string>
+    <string name="disk_map">Karta</string>
+    <string name="disk_tree">Träd</string>
+    <string name="disk_largest">Största filer</string>
+    <string name="disk_source">Välj källa</string>
+    <string name="disk_whole">Hela lagringen</string>
+    <string name="disk_more">Visa fler</string>
+    <string name="disk_expanded">Expanderad</string>
+    <string name="disk_collapsed">Minimerad</string>
+    <string name="disk_scanned">Genomsökta</string>
+    <string name="disk_open_in_manager">Öppna mapp i filhanteraren</string>
+</resources>

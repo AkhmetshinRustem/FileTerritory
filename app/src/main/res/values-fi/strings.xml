@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Tallennustila</string>
+    <string name="favorites">Omat kansiot</string>
+    <string name="settings">Asetukset</string>
+    <string name="language">Kieli</string>
+    <string name="converter">Muunnin</string>
+    <string name="converter_choose">Valitse tiedosto</string>
+    <string name="cancel">Peruuta</string>
+    <string name="save">Tallenna</string>
+    <string name="share_item">Jaa</string>
+    <string name="search_recursive">Hae</string>
+    <string name="conversion_recent">Viimeisimmät tiedostot</string>
+    <string name="about_app">Tietoja sovelluksesta</string>
+    <string name="settings_short">Asetukset</string>
+</resources>

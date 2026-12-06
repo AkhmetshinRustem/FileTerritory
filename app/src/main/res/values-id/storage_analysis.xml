@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analisis penyimpanan</string>
+    <string name="disk_analysis_note">Temukan file dan folder berukuran besar</string>
+    <string name="disk_map">Peta</string>
+    <string name="disk_tree">Pohon</string>
+    <string name="disk_largest">File terbesar</string>
+    <string name="disk_source">Pilih sumber</string>
+    <string name="disk_whole">Seluruh penyimpanan</string>
+    <string name="disk_more">Tampilkan lebih banyak</string>
+    <string name="disk_expanded">Diperluas</string>
+    <string name="disk_collapsed">Diciutkan</string>
+    <string name="disk_scanned">Dipindai</string>
+    <string name="disk_open_in_manager">Buka folder di pengelola file</string>
+</resources>

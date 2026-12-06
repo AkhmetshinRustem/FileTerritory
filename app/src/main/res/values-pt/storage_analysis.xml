@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Análise de armazenamento</string>
+    <string name="disk_analysis_note">Encontre arquivos e pastas grandes</string>
+    <string name="disk_map">Mapa</string>
+    <string name="disk_tree">Árvore</string>
+    <string name="disk_largest">Maiores arquivos</string>
+    <string name="disk_source">Escolher origem</string>
+    <string name="disk_whole">Todo o armazenamento</string>
+    <string name="disk_more">Mostrar mais</string>
+    <string name="disk_expanded">Expandido</string>
+    <string name="disk_collapsed">Recolhido</string>
+    <string name="disk_scanned">Verificados</string>
+    <string name="disk_open_in_manager">Abrir pasta no gerenciador de arquivos</string>
+</resources>

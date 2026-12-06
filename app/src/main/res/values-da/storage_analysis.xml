@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Lageranalyse</string>
+    <string name="disk_analysis_note">Find store filer og mapper</string>
+    <string name="disk_map">Kort</string>
+    <string name="disk_tree">Træ</string>
+    <string name="disk_largest">Største filer</string>
+    <string name="disk_source">Vælg kilde</string>
+    <string name="disk_whole">Hele lageret</string>
+    <string name="disk_more">Vis flere</string>
+    <string name="disk_expanded">Udvidet</string>
+    <string name="disk_collapsed">Skjult</string>
+    <string name="disk_scanned">Scannet</string>
+    <string name="disk_open_in_manager">Åbn mappe i filhåndteringen</string>
+</resources>

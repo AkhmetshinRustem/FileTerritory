@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Lagring</string>
+    <string name="favorites">Mina mappar</string>
+    <string name="settings">Inställningar</string>
+    <string name="language">Språk</string>
+    <string name="converter">Konverterare</string>
+    <string name="converter_choose">Välj fil</string>
+    <string name="cancel">Avbryt</string>
+    <string name="save">Spara</string>
+    <string name="share_item">Dela</string>
+    <string name="search_recursive">Sök</string>
+    <string name="conversion_recent">Senaste filer</string>
+    <string name="about_app">Om appen</string>
+    <string name="settings_short">Inställningar</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analyse du stockage</string>
+    <string name="disk_analysis_note">Repérez les fichiers et dossiers volumineux</string>
+    <string name="disk_map">Carte</string>
+    <string name="disk_tree">Arborescence</string>
+    <string name="disk_largest">Fichiers volumineux</string>
+    <string name="disk_source">Choisir une source</string>
+    <string name="disk_whole">Tout le stockage</string>
+    <string name="disk_more">Afficher plus</string>
+    <string name="disk_expanded">Développé</string>
+    <string name="disk_collapsed">Réduit</string>
+    <string name="disk_scanned">Analysé</string>
+    <string name="disk_open_in_manager">Ouvrir le dossier dans le gestionnaire de fichiers</string>
+</resources>

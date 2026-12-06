@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">儲存空間分析</string>
+    <string name="disk_analysis_note">找出佔用空間大的檔案和資料夾</string>
+    <string name="disk_map">空間圖</string>
+    <string name="disk_tree">樹狀清單</string>
+    <string name="disk_largest">大型檔案</string>
+    <string name="disk_source">選擇來源</string>
+    <string name="disk_whole">整個儲存裝置</string>
+    <string name="disk_more">顯示更多</string>
+    <string name="disk_expanded">已展開</string>
+    <string name="disk_collapsed">已收合</string>
+    <string name="disk_scanned">已掃描</string>
+    <string name="disk_open_in_manager">在檔案管理員中開啟資料夾</string>
+</resources>

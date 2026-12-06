@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Аналіз сховішча</string>
+    <string name="disk_analysis_note">Знайдзіце вялікія файлы і папкі</string>
+    <string name="disk_map">Карта</string>
+    <string name="disk_tree">Дрэва</string>
+    <string name="disk_largest">Найбольшыя файлы</string>
+    <string name="disk_source">Выбраць крыніцу</string>
+    <string name="disk_whole">Увесь носьбіт</string>
+    <string name="disk_more">Паказаць яшчэ</string>
+    <string name="disk_expanded">Разгорнута</string>
+    <string name="disk_collapsed">Згорнута</string>
+    <string name="disk_scanned">Праверана</string>
+    <string name="disk_open_in_manager">Адкрыць папку ў файлавым менеджары</string>
+</resources>

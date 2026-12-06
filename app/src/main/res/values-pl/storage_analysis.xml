@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analiza pamięci</string>
+    <string name="disk_analysis_note">Znajdź duże pliki i foldery</string>
+    <string name="disk_map">Mapa</string>
+    <string name="disk_tree">Drzewo</string>
+    <string name="disk_largest">Największe pliki</string>
+    <string name="disk_source">Wybierz źródło</string>
+    <string name="disk_whole">Cały nośnik</string>
+    <string name="disk_more">Pokaż więcej</string>
+    <string name="disk_expanded">Rozwinięte</string>
+    <string name="disk_collapsed">Zwinięte</string>
+    <string name="disk_scanned">Sprawdzono</string>
+    <string name="disk_open_in_manager">Otwórz folder w menedżerze plików</string>
+</resources>

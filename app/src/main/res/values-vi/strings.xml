@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Bộ nhớ</string>
+    <string name="favorites">Thư mục của tôi</string>
+    <string name="settings">Cài đặt</string>
+    <string name="language">Ngôn ngữ</string>
+    <string name="converter">Trình chuyển đổi</string>
+    <string name="converter_choose">Chọn tệp</string>
+    <string name="cancel">Hủy</string>
+    <string name="save">Lưu</string>
+    <string name="share_item">Chia sẻ</string>
+    <string name="search_recursive">Tìm kiếm</string>
+    <string name="conversion_recent">Tệp gần đây</string>
+    <string name="about_app">Giới thiệu ứng dụng</string>
+    <string name="settings_short">Cài đặt</string>
+</resources>

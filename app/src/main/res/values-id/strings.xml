@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Penyimpanan</string>
+    <string name="favorites">Folder saya</string>
+    <string name="settings">Pengaturan</string>
+    <string name="language">Bahasa</string>
+    <string name="converter">Konverter</string>
+    <string name="converter_choose">Pilih file</string>
+    <string name="cancel">Batal</string>
+    <string name="save">Simpan</string>
+    <string name="share_item">Bagikan</string>
+    <string name="search_recursive">Cari</string>
+    <string name="conversion_recent">File terbaru</string>
+    <string name="about_app">Tentang aplikasi</string>
+    <string name="settings_short">Pengaturan</string>
+</resources>

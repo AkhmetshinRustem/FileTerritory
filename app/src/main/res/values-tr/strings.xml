@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Depolama</string>
+    <string name="favorites">Klasörlerim</string>
+    <string name="settings">Ayarlar</string>
+    <string name="language">Dil</string>
+    <string name="converter">Dönüştürücü</string>
+    <string name="converter_choose">Dosya seç</string>
+    <string name="cancel">İptal</string>
+    <string name="save">Kaydet</string>
+    <string name="share_item">Paylaş</string>
+    <string name="search_recursive">Ara</string>
+    <string name="conversion_recent">Son dosyalar</string>
+    <string name="about_app">Uygulama hakkında</string>
+    <string name="settings_short">Ayarlar</string>
+</resources>

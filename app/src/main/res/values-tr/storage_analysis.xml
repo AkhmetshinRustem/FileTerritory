@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Depolama analizi</string>
+    <string name="disk_analysis_note">Büyük dosya ve klasörleri bulun</string>
+    <string name="disk_map">Harita</string>
+    <string name="disk_tree">Ağaç</string>
+    <string name="disk_largest">En büyük dosyalar</string>
+    <string name="disk_source">Kaynak seç</string>
+    <string name="disk_whole">Tüm depolama</string>
+    <string name="disk_more">Daha fazla göster</string>
+    <string name="disk_expanded">Genişletildi</string>
+    <string name="disk_collapsed">Daraltıldı</string>
+    <string name="disk_scanned">Tarandı</string>
+    <string name="disk_open_in_manager">Klasörü dosya yöneticisinde aç</string>
+</resources>

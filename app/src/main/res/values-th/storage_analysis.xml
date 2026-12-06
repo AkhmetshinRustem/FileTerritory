@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">วิเคราะห์พื้นที่จัดเก็บ</string>
+    <string name="disk_analysis_note">ค้นหาไฟล์และโฟลเดอร์ขนาดใหญ่</string>
+    <string name="disk_map">แผนผัง</string>
+    <string name="disk_tree">โครงสร้างต้นไม้</string>
+    <string name="disk_largest">ไฟล์ใหญ่ที่สุด</string>
+    <string name="disk_source">เลือกแหล่งข้อมูล</string>
+    <string name="disk_whole">พื้นที่จัดเก็บทั้งหมด</string>
+    <string name="disk_more">แสดงเพิ่มเติม</string>
+    <string name="disk_expanded">ขยายแล้ว</string>
+    <string name="disk_collapsed">ยุบแล้ว</string>
+    <string name="disk_scanned">สแกนแล้ว</string>
+    <string name="disk_open_in_manager">เปิดโฟลเดอร์ในตัวจัดการไฟล์</string>
+</resources>

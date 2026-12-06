@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Tárhelyelemzés</string>
+    <string name="disk_analysis_note">Nagy fájlok és mappák keresése</string>
+    <string name="disk_map">Térkép</string>
+    <string name="disk_tree">Fa</string>
+    <string name="disk_largest">Legnagyobb fájlok</string>
+    <string name="disk_source">Forrás kiválasztása</string>
+    <string name="disk_whole">Teljes tárhely</string>
+    <string name="disk_more">Továbbiak megjelenítése</string>
+    <string name="disk_expanded">Kibontva</string>
+    <string name="disk_collapsed">Összecsukva</string>
+    <string name="disk_scanned">Ellenőrizve</string>
+    <string name="disk_open_in_manager">Mappa megnyitása a fájlkezelőben</string>
+</resources>

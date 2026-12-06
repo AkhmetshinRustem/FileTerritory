@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">ストレージ分析</string>
+    <string name="disk_analysis_note">容量の大きいファイルとフォルダを探す</string>
+    <string name="disk_map">マップ</string>
+    <string name="disk_tree">ツリー</string>
+    <string name="disk_largest">大きいファイル</string>
+    <string name="disk_source">対象を選択</string>
+    <string name="disk_whole">ストレージ全体</string>
+    <string name="disk_more">さらに表示</string>
+    <string name="disk_expanded">展開済み</string>
+    <string name="disk_collapsed">折りたたみ済み</string>
+    <string name="disk_scanned">スキャン済み</string>
+    <string name="disk_open_in_manager">ファイルマネージャーでフォルダを開く</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Analisi dello spazio</string>
+    <string name="disk_analysis_note">Trova file e cartelle di grandi dimensioni</string>
+    <string name="disk_map">Mappa</string>
+    <string name="disk_tree">Albero</string>
+    <string name="disk_largest">File più grandi</string>
+    <string name="disk_source">Scegli origine</string>
+    <string name="disk_whole">Intero archivio</string>
+    <string name="disk_more">Mostra altro</string>
+    <string name="disk_expanded">Espanso</string>
+    <string name="disk_collapsed">Compresso</string>
+    <string name="disk_scanned">Analizzati</string>
+    <string name="disk_open_in_manager">Apri la cartella nel gestore file</string>
+</resources>

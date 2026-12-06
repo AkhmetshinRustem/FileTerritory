@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">تحلیل فضای ذخیره‌سازی</string>
+    <string name="disk_analysis_note">فایل‌ها و پوشه‌های بزرگ را پیدا کنید</string>
+    <string name="disk_map">نقشه</string>
+    <string name="disk_tree">درخت</string>
+    <string name="disk_largest">بزرگ‌ترین فایل‌ها</string>
+    <string name="disk_source">انتخاب منبع</string>
+    <string name="disk_whole">تمام فضای ذخیره‌سازی</string>
+    <string name="disk_more">نمایش بیشتر</string>
+    <string name="disk_expanded">بازشده</string>
+    <string name="disk_collapsed">بسته‌شده</string>
+    <string name="disk_scanned">بررسی‌شده</string>
+    <string name="disk_open_in_manager">باز کردن پوشه در مدیر فایل</string>
+</resources>

@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Сақтау орындары</string>
+    <string name="favorites">Менің қалталарым</string>
+    <string name="settings">Баптаулар</string>
+    <string name="language">Тіл</string>
+    <string name="converter">Түрлендіргіш</string>
+    <string name="converter_choose">Файл таңдау</string>
+    <string name="cancel">Бас тарту</string>
+    <string name="save">Сақтау</string>
+    <string name="share_item">Бөлісу</string>
+    <string name="search_recursive">Іздеу</string>
+    <string name="conversion_recent">Соңғы файлдар</string>
+    <string name="about_app">Қолданба туралы</string>
+    <string name="settings_short">Баптаулар</string>
+</resources>

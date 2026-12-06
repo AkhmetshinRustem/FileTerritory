@@ -1,0 +1,15 @@
+<resources>
+    <string name="storage">Opslag</string>
+    <string name="favorites">Mijn mappen</string>
+    <string name="settings">Instellingen</string>
+    <string name="language">Taal</string>
+    <string name="converter">Converter</string>
+    <string name="converter_choose">Bestand kiezen</string>
+    <string name="cancel">Annuleren</string>
+    <string name="save">Opslaan</string>
+    <string name="share_item">Delen</string>
+    <string name="search_recursive">Zoeken</string>
+    <string name="conversion_recent">Recente bestanden</string>
+    <string name="about_app">Over de app</string>
+    <string name="settings_short">Instellingen</string>
+</resources>

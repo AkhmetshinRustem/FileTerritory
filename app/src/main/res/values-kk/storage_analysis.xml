@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Жадты талдау</string>
+    <string name="disk_analysis_note">Үлкен файлдар мен қалталарды табыңыз</string>
+    <string name="disk_map">Карта</string>
+    <string name="disk_tree">Ағаш</string>
+    <string name="disk_largest">Ең үлкен файлдар</string>
+    <string name="disk_source">Дереккөзді таңдау</string>
+    <string name="disk_whole">Бүкіл жад</string>
+    <string name="disk_more">Тағы көрсету</string>
+    <string name="disk_expanded">Жайылды</string>
+    <string name="disk_collapsed">Жиналды</string>
+    <string name="disk_scanned">Тексерілді</string>
+    <string name="disk_open_in_manager">Қалтаны файл менеджерінде ашу</string>
+</resources>

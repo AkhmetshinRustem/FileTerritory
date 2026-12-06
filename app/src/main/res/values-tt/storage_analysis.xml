@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Саклагычны тикшерү</string>
+    <string name="disk_analysis_note">Зур файлларны һәм папкаларны табыгыз</string>
+    <string name="disk_map">Карта</string>
+    <string name="disk_tree">Агач</string>
+    <string name="disk_largest">Иң зур файллар</string>
+    <string name="disk_source">Чыганакны сайлау</string>
+    <string name="disk_whole">Бөтен саклагыч</string>
+    <string name="disk_more">Тагын күрсәтергә</string>
+    <string name="disk_expanded">Ачылган</string>
+    <string name="disk_collapsed">Җыелган</string>
+    <string name="disk_scanned">Тикшерелде</string>
+    <string name="disk_open_in_manager">Папканы файл менеджерында ачарга</string>
+</resources>

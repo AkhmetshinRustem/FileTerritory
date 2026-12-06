@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">சேமிப்பக ஆய்வு</string>
+    <string name="disk_analysis_note">பெரிய கோப்புகளையும் கோப்புறைகளையும் கண்டறியவும்</string>
+    <string name="disk_map">வரைபடம்</string>
+    <string name="disk_tree">மரம்</string>
+    <string name="disk_largest">மிகப் பெரிய கோப்புகள்</string>
+    <string name="disk_source">மூலத்தைத் தேர்ந்தெடு</string>
+    <string name="disk_whole">முழுச் சேமிப்பகம்</string>
+    <string name="disk_more">மேலும் காட்டு</string>
+    <string name="disk_expanded">விரிக்கப்பட்டது</string>
+    <string name="disk_collapsed">சுருக்கப்பட்டது</string>
+    <string name="disk_scanned">ஆய்வு செய்யப்பட்டது</string>
+    <string name="disk_open_in_manager">கோப்பு மேலாளரில் கோப்புறையைத் திற</string>
+</resources>

@@ -1,0 +1,14 @@
+<resources>
+    <string name="disk_analysis">Ανάλυση χώρου</string>
+    <string name="disk_analysis_note">Βρείτε μεγάλα αρχεία και φακέλους</string>
+    <string name="disk_map">Χάρτης</string>
+    <string name="disk_tree">Δέντρο</string>
+    <string name="disk_largest">Μεγαλύτερα αρχεία</string>
+    <string name="disk_source">Επιλογή πηγής</string>
+    <string name="disk_whole">Όλος ο χώρος</string>
+    <string name="disk_more">Εμφάνιση περισσότερων</string>
+    <string name="disk_expanded">Αναπτυγμένο</string>
+    <string name="disk_collapsed">Συμπτυγμένο</string>
+    <string name="disk_scanned">Σαρώθηκαν</string>
+    <string name="disk_open_in_manager">Άνοιγμα φακέλου στη διαχείριση αρχείων</string>
+</resources>
