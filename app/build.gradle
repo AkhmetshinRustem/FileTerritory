@@ -11,13 +11,17 @@ android {
         applicationId 'org.fileterritory.android'
         minSdk 34
         targetSdk 35
-        versionCode 51
-        versionName '0.43.1'
+        versionCode 52
+        versionName '0.43.2'
     }
 
     def localDebugKey = providers.environmentVariable('FILETERRITORY_DEBUG_KEY').orNull
     if (localDebugKey) {
         signingConfigs.debug.storeFile = file(localDebugKey)
+    }
+    def signRelease = providers.environmentVariable('FILETERRITORY_SIGN_RELEASE').orNull == '1'
+    if (signRelease && (!localDebugKey || !file(localDebugKey).isFile())) {
+        throw new GradleException('FILETERRITORY_DEBUG_KEY must point to the existing FileTerritory signing keystore.')
     }
 
     compileOptions {
@@ -27,6 +31,11 @@ android {
 
     buildTypes {
         release {
+            debuggable false
+            if (signRelease) {
+                // Published APKs use this certificate for in-place updates.
+                signingConfig signingConfigs.debug
+            }
             proguardFiles 'libs/libarchive-android.pro'
         }
     }

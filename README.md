@@ -16,7 +16,7 @@ FileTerritory is an open-source Android file manager for people who work with lo
 
 **Android 14 or later.** The APK includes ARM and x86 builds, in both 32-bit and 64-bit variants.
 
-1. Download `FileTerritory-0.43.1.apk` from [GitHub Releases](../../releases/tag/v0.43.1).
+1. Download `FileTerritory-0.43.2.apk` from [GitHub Releases](../../releases/tag/v0.43.2).
 2. Open the APK on your Android device. If Android asks, allow your browser or file manager to install apps from this source, then complete the installation.
 3. If you already have FileTerritory installed, updates require an APK signed with the same certificate.
 
@@ -24,8 +24,8 @@ FileTerritory is an open-source Android file manager for people who work with lo
 
 Use JDK 17, Android SDK Platform 35, and Android SDK Build Tools 35.0.0. From the repository root, run `pwsh -File ./Prepare-FFmpeg.ps1` to fetch and verify the exact FFmpegKit dependency. Windows PowerShell users can run `powershell -ExecutionPolicy Bypass -File .\Prepare-FFmpeg.ps1`.
 
-On Windows run `.\gradlew.bat :app:assembleDebug :app:lintDebug`. On macOS or Linux run `sh ./gradlew :app:assembleDebug :app:lintDebug`. Find the locally signed APK at `app/build/outputs/apk/debug/app-debug.apk`.
+On Windows run `.\gradlew.bat :app:assembleDebug :app:lintDebug`. On macOS or Linux run `sh ./gradlew :app:assembleDebug :app:lintDebug`. Find the locally signed test APK at `app/build/outputs/apk/debug/app-debug.apk`. The GitHub APK uses the release variant with Android debugging disabled and the previous release signing certificate.
 
 ## License
 
-FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.43.1).
+FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.43.2).

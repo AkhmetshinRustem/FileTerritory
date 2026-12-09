@@ -16,7 +16,7 @@ FileTerritory — файловый менеджер с открытым кодо
 
 **Android 14 и выше.** APK содержит 32- и 64-разрядные библиотеки для ARM и x86.
 
-1. Скачайте `FileTerritory-0.43.1.apk` из [релиза на GitHub](../../releases/tag/v0.43.1).
+1. Скачайте `FileTerritory-0.43.2.apk` из [релиза на GitHub](../../releases/tag/v0.43.2).
 2. Откройте APK на Android. Если система попросит, разрешите установку приложений из браузера или файлового менеджера, через который открыли файл.
 3. Для обновления установленного FileTerritory нужен APK с тем же сертификатом подписи.
 
@@ -24,8 +24,8 @@ FileTerritory — файловый менеджер с открытым кодо
 
 Потребуются JDK 17, Android SDK Platform 35 и Android SDK Build Tools 35.0.0. В корне репозитория выполните `pwsh -File ./Prepare-FFmpeg.ps1` для скачивания и проверки нужной версии FFmpegKit. В Windows PowerShell можно выполнить `powershell -ExecutionPolicy Bypass -File .\Prepare-FFmpeg.ps1`.
 
-На Windows выполните `.\gradlew.bat :app:assembleDebug :app:lintDebug`. На macOS или Linux выполните `sh ./gradlew :app:assembleDebug :app:lintDebug`. Локально подписанный APK появится в `app/build/outputs/apk/debug/app-debug.apk`.
+На Windows выполните `.\gradlew.bat :app:assembleDebug :app:lintDebug`. На macOS или Linux выполните `sh ./gradlew :app:assembleDebug :app:lintDebug`. Локально подписанный APK для тестов появится в `app/build/outputs/apk/debug/app-debug.apk`. Для GitHub используется вариант release с выключенной отладкой и сертификатом подписи предыдущего выпуска.
 
 ## Лицензия
 
-FileTerritory распространяется по [GNU GPL только версии 3](LICENSE). См. [лицензии и исходники сторонних компонентов](THIRD_PARTY.md). Архивы соответствующих сторонних исходников для APK доступны [в том же релизе](../../releases/tag/v0.43.1).
+FileTerritory распространяется по [GNU GPL только версии 3](LICENSE). См. [лицензии и исходники сторонних компонентов](THIRD_PARTY.md). Архивы соответствующих сторонних исходников для APK доступны [в том же релизе](../../releases/tag/v0.43.2).
