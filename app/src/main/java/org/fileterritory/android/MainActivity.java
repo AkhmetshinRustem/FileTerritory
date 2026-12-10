@@ -2667,6 +2667,23 @@ public final class MainActivity extends Activity {
             params.topMargin = inset / 3;
             content.addView(action, params);
         }
+        var github = UiControls.text(this, getString(R.string.about_github_profile),
+                palette.foreground(), palette.tile(), palette.accent(), () -> {
+                    try {
+                        startActivity(new Intent(Intent.ACTION_VIEW,
+                                Uri.parse("https://github.com/AkhmetshinRustem?tab=repositories")));
+                    } catch (android.content.ActivityNotFoundException unavailable) {
+                        error();
+                    }
+                });
+        var githubParams = new LinearLayout.LayoutParams(-1, -2);
+        githubParams.topMargin = inset / 3;
+        content.addView(github, githubParams);
+        var copyright = new TextView(this);
+        copyright.setText(R.string.about_copyright);
+        copyright.setTextColor(palette.muted());
+        copyright.setPadding(0, inset / 2, 0, 0);
+        content.addView(copyright);
         dialog.show();
     }
 

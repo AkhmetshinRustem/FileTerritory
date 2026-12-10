@@ -16,7 +16,7 @@ FileTerritory is an open-source Android file manager for people who work with lo
 
 **Android 14 or later.** The APK includes ARM and x86 builds, in both 32-bit and 64-bit variants.
 
-1. Download `FileTerritory-0.43.3.apk` from [GitHub Releases](../../releases/tag/v0.43.3).
+1. Download `FileTerritory-0.43.4.apk` from [GitHub Releases](../../releases/tag/v0.43.4).
 2. Open the APK on your Android device. If Android asks, allow your browser or file manager to install apps from this source, then complete the installation.
 3. If you already have FileTerritory installed, updates require an APK signed with the same certificate.
 
@@ -28,4 +28,4 @@ On Windows run `.\gradlew.bat :app:assembleDebug :app:lintDebug`. On macOS or Li
 
 ## License
 
-FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.43.3).
+FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.43.4).
