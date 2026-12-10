@@ -1161,9 +1161,8 @@ public final class ZipBrowserActivity extends Activity {
                 AlertDialog.Builder preview = new AlertDialog.Builder(this).setTitle(name)
                         .setPositiveButton(R.string.close, null);
                 if (displayedImage != null) {
-                    android.widget.ImageView image = new android.widget.ImageView(this);
+                    var image = new ZoomImageView(this);
                     image.setContentDescription(name);
-                    image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
                     android.widget.FrameLayout wrapper = new android.widget.FrameLayout(this);
                     wrapper.addView(image, new android.widget.FrameLayout.LayoutParams(-1,
                             getResources().getDisplayMetrics().heightPixels / 2));

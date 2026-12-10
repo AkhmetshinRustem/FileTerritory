@@ -28,6 +28,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 public final class TextEditorActivity extends Activity {
+    private static final int SAVE_COPY = 14;
     private static final int LIMIT = 512 * 1024;
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final ExecutorService highlighter = Executors.newSingleThreadExecutor();
@@ -40,6 +41,7 @@ public final class TextEditorActivity extends Activity {
     private Future<?> pendingHighlight;
     private byte[] originalHash;
     private boolean loaded, dirty, busy;
+    private boolean container;
     private int revision;
     private TextEncoding encoding = TextEncoding.UTF8;
 
@@ -47,6 +49,8 @@ public final class TextEditorActivity extends Activity {
         super.onCreate(state);
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
+        container = ContainerDocumentProvider.isContainer(uri);
+        if (container) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         String name = getIntent().getStringExtra("name");
         detected = CodeSyntax.forFile(name);
         palette = Appearance.palette(this);
@@ -78,7 +82,8 @@ public final class TextEditorActivity extends Activity {
         syntax = UiControls.icon(this, "</>", R.string.editor_syntax, ink, Color.TRANSPARENT, this::chooseSyntax);
         toolbar.addView(syntax);
         toolbar.addView(UiControls.icon(this, "Aa", R.string.editor_encoding, ink, Color.TRANSPARENT, this::chooseEncoding));
-        save = UiControls.icon(this, "save", R.string.save, ink, Color.TRANSPARENT, this::confirmSave);
+        save = UiControls.icon(this, "save", container ? R.string.container_export : R.string.save,
+                ink, Color.TRANSPARENT, this::confirmSave);
         save.setEnabled(false);
         toolbar.addView(save);
         root.addView(toolbar);
@@ -110,7 +115,7 @@ public final class TextEditorActivity extends Activity {
         if (state != null && state.getString("mode") != null) {
             override = CodeSyntax.Mode.valueOf(state.getString("mode"));
         }
-        if (state != null && state.getString("draft") != null && state.getByteArray("hash") != null) {
+        if (!container && state != null && state.getString("draft") != null && state.getByteArray("hash") != null) {
             dirty = true;
             encoding = TextEncoding.valueOf(state.getString("encoding", TextEncoding.UTF8.name()));
             originalHash = state.getByteArray("hash");
@@ -125,7 +130,7 @@ public final class TextEditorActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (override != null) state.putString("mode", override.name());
-        if (loaded && dirty) {
+        if (!container && loaded && dirty) {
             state.putString("draft", editor.getText().toString());
             state.putByteArray("hash", originalHash);
             state.putString("encoding", encoding.name());
@@ -285,11 +290,24 @@ public final class TextEditorActivity extends Activity {
 
     private void confirmSave() {
         if (!loaded || busy || !dirty) return;
+        if (container) {
+            startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                    .setType(FileTypes.mime(getIntent().getStringExtra("name"), null))
+                    .putExtra(android.content.Intent.EXTRA_TITLE, getIntent().getStringExtra("name")), SAVE_COPY);
+            return;
+        }
         new AlertDialog.Builder(this).setMessage(R.string.save_warning).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save, (dialog, which) -> write()).show();
+                .setPositiveButton(R.string.save, (dialog, which) -> write(null)).show();
     }
 
-    private void write() {
+    @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == SAVE_COPY && result == RESULT_OK && data != null && data.getData() != null
+                && container && loaded && dirty && !busy) write(data.getData());
+    }
+
+    private void write(Uri copy) {
         byte[] bytes;
         try { bytes = encoding.encode(editor.getText().toString()); }
         catch (java.nio.charset.CharacterCodingException unsupported) {
@@ -308,15 +326,18 @@ public final class TextEditorActivity extends Activity {
             byte[] updated = null;
             int message = R.string.text_save_error;
             try {
-                byte[] previous = read();
-                boolean unchanged;
-                try { unchanged = Arrays.equals(originalHash, hash(previous)); }
-                finally { Arrays.fill(previous, (byte) 0); }
+                boolean unchanged = true;
+                if (copy == null) {
+                    byte[] previous = read();
+                    try { unchanged = Arrays.equals(originalHash, hash(previous)); }
+                    finally { Arrays.fill(previous, (byte) 0); }
+                }
                 if (unchanged) {
-                    if (RemoteDocumentsProvider.isRemote(uri)) {
-                        RemoteDocumentsProvider.write(uri, new java.io.ByteArrayInputStream(bytes),
+                    Uri target = copy == null ? uri : copy;
+                    if (RemoteDocumentsProvider.isRemote(target)) {
+                        RemoteDocumentsProvider.write(target, new java.io.ByteArrayInputStream(bytes),
                                 () -> Thread.currentThread().isInterrupted(), ignored -> {});
-                    } else try (var output = getContentResolver().openOutputStream(uri, "wt")) {
+                    } else try (var output = getContentResolver().openOutputStream(target, "wt")) {
                         if (output == null) throw new IOException("Missing document");
                         output.write(bytes);
                     }

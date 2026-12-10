@@ -3,7 +3,6 @@ package org.fileterritory.android;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import java.io.IOException;
-import java.util.Arrays;
 import java.util.Locale;
 
 /** Limited in-memory previews for files in an encrypted volume. */
@@ -17,8 +16,6 @@ final class ContainerPreview {
             this.limit = limit;
         }
     }
-
-    record Content(String text, Bitmap image) {}
 
     static String mime(String name) {
         String mime = FileTypes.mime(name, null);
@@ -36,20 +33,6 @@ final class ContainerPreview {
             case "txt", "md", "json", "xml", "csv", "log", "ini", "conf", "yaml", "yml" -> Kind.TEXT;
             default -> null;
         };
-    }
-
-    static Content read(ContainerHeader.Session session, FatRoot.Entry entry, Kind kind)
-            throws IOException, java.security.GeneralSecurityException {
-        byte[] bytes = session.readFile(entry, kind.limit);
-        try {
-            if (kind == Kind.TEXT) {
-                String text = TextEncoding.detect(bytes).decode(bytes);
-                return new Content(text, null);
-            }
-            return new Content(null, decodeImage(bytes, 1600));
-        } finally {
-            Arrays.fill(bytes, (byte) 0);
-        }
     }
 
     static Bitmap decodeImage(byte[] bytes, int edge) throws IOException {

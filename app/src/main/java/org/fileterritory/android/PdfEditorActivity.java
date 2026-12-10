@@ -398,21 +398,29 @@ public final class PdfEditorActivity extends Activity {
             int status = R.string.pdf_edit_saved;
             try {
                 PDFBoxResourceLoader.init(getApplicationContext());
-                var cache = getCacheDir();
-                var temporary = Files.createTempFile(cache.toPath(), "pdf-edit-", ".pdf");
-                try {
-                    PdfPageEdits.save(cache, temporary.toFile(), originals.size(), edits,
-                            index -> getContentResolver().openInputStream(originals.get(index)), () -> stopped);
-                    if (stopped) throw new IOException("PDF save stopped");
-                    try (var descriptor = android.os.ParcelFileDescriptor.open(temporary.toFile(), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-                         var check = new PdfRenderer(descriptor)) {
-                        if (check.getPageCount() != edits.size()) throw new IOException("Invalid PDF output");
-                    }
+                if (originals.stream().anyMatch(ContainerDocumentProvider::isContainer)) {
                     try (var output = RemoteDocumentsProvider.openOutput(getContentResolver(), target, "wt")) {
                         if (output == null) throw new IOException("No PDF destination");
-                        Files.copy(temporary, output);
+                        PdfPageEdits.saveInMemory(output, originals.size(), edits,
+                                index -> getContentResolver().openInputStream(originals.get(index)), () -> stopped);
                     }
-                } finally { Files.deleteIfExists(temporary); }
+                } else {
+                    var cache = getCacheDir();
+                    var temporary = Files.createTempFile(cache.toPath(), "pdf-edit-", ".pdf");
+                    try {
+                        PdfPageEdits.save(cache, temporary.toFile(), originals.size(), edits,
+                                index -> getContentResolver().openInputStream(originals.get(index)), () -> stopped);
+                        if (stopped) throw new IOException("PDF save stopped");
+                        try (var descriptor = android.os.ParcelFileDescriptor.open(temporary.toFile(), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
+                             var check = new PdfRenderer(descriptor)) {
+                            if (check.getPageCount() != edits.size()) throw new IOException("Invalid PDF output");
+                        }
+                        try (var output = RemoteDocumentsProvider.openOutput(getContentResolver(), target, "wt")) {
+                            if (output == null) throw new IOException("No PDF destination");
+                            Files.copy(temporary, output);
+                        }
+                    } finally { Files.deleteIfExists(temporary); }
+                }
             } catch (IOException | RuntimeException | LinkageError failure) {
                 status = R.string.pdf_edit_error;
                 try { if (!DocumentsContract.deleteDocument(getContentResolver(), target)) status = R.string.pdf_ocr_partial; }

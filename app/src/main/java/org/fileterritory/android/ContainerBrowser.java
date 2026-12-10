@@ -44,6 +44,7 @@ final class ContainerBrowser {
         final String filesystem;
         final long bytes;
         final Volume parent;
+        private final HashMap<FatRoot.Entry, android.net.Uri> documents = new HashMap<>();
         private int references = 1;
 
         Volume(ContainerHeader.Result result, String name, Volume parent) {
@@ -58,9 +59,20 @@ final class ContainerBrowser {
             references++;
             return true;
         }
+        synchronized android.net.Uri document(FatRoot.Entry entry) {
+            if (references == 0) throw new IllegalStateException("Container closed");
+            return documents.computeIfAbsent(entry, item -> ContainerDocumentProvider.register(session, item));
+        }
+
         void release() {
             boolean last;
-            synchronized (this) { last = --references == 0; }
+            synchronized (this) {
+                last = --references == 0;
+                if (last) {
+                    documents.values().forEach(ContainerDocumentProvider::remove);
+                    documents.clear();
+                }
+            }
             if (last) session.close();
         }
     }
@@ -551,7 +563,7 @@ final class ContainerBrowser {
             if (!volume.retain()) return;
             FolderSearch.Result<FatRoot.Entry> found;
             try {
-                var contents = new FileContentSearch(activity, query, cancel::throwIfCanceled);
+                var contents = new FileContentSearch(activity, query, cancel::throwIfCanceled, true);
                 found = FolderSearch.find(rootNode, query, options, (folder, remaining) ->
                         searchChildren(folder, remaining, cancel), cancel::throwIfCanceled, ignored -> {},
                         entry -> contents.find(entry.name(), ContainerPreview.mime(entry.name()), entry.value().size(),
@@ -615,8 +627,11 @@ final class ContainerBrowser {
         }
         Folder parent = new Folder(match.parent().value(), match.parent().name());
         String[] actions = {activity.getString(R.string.container_open_file), activity.getString(R.string.search_open_parent)};
-        secure(UiControls.menu(new AlertDialog.Builder(activity).setTitle(entry.name()), actions,
-                (dialog, which) -> openNewTab(parent, which == 0 ? entry.name() : null)).setNegativeButton(R.string.cancel, null));
+        secure(UiControls.menu(new AlertDialog.Builder(activity).setTitle(entry.name()), actions, (dialog, which) -> {
+            if (which == 0 && match.content() != null && match.content().page() >= 0) {
+                openDocument(entry, PdfViewerActivity.class, match.content().page());
+            } else openNewTab(parent, which == 0 ? entry.name() : null);
+        }).setNegativeButton(R.string.cancel, null));
     }
 
     private void openNewTab(Folder start, String file) {
@@ -732,27 +747,25 @@ final class ContainerBrowser {
     }
 
     private void fileActions(FatRoot.Entry entry) {
-        int[] ids = entry.directory() ? new int[]{R.string.new_tab, R.string.properties, R.string.container_export}
-                : new int[]{R.string.container_open_file, R.string.container_action, R.string.properties,
-                        R.string.checksum, R.string.container_export};
-        var labels = new java.util.ArrayList<String>();
-        for (int id : ids) labels.add(activity.getString(id));
-        labels.add(activity.getString(selection.contains(entry) ? R.string.unselect_action : R.string.select_action));
-        secure(UiControls.menu(new AlertDialog.Builder(activity).setTitle(entry.name()), labels.toArray(new String[0]), (d, which) -> {
-            if (which == ids.length) {
-                toggleSelection(entry);
-                return;
+        var actions = new java.util.LinkedHashMap<Integer, Runnable>();
+        if (entry.directory()) {
+            actions.put(R.string.new_tab, () -> openNewTab(new Folder(entry, entry.name()), null));
+        } else {
+            actions.put(R.string.container_open_file, () -> openFile(entry));
+            if (documentViewer(entry) != null) {
+                actions.put(R.string.open_external, () -> sendDocument(entry, false));
+                actions.put(R.string.share_item, () -> sendDocument(entry, true));
             }
-            int action = ids[which];
-            if (action == R.string.new_tab) {
-                openNewTab(new Folder(entry, entry.name()), null);
-            } else if (action == R.string.properties) showProperties(entry);
-            else if (action == R.string.container_open_file) openFile(entry);
-            else if (action == R.string.container_action) mount.mount(this, entry.name(), () -> openNested(entry));
-            else if (action == R.string.checksum) checksum(entry);
-            else if (entry.directory()) chooseBatchDestination(java.util.List.of(entry));
-            else confirmExport(entry);
-        }).setNegativeButton(R.string.cancel, null));
+            actions.put(R.string.container_action, () -> mount.mount(this, entry.name(), () -> openNested(entry)));
+            actions.put(R.string.checksum, () -> checksum(entry));
+        }
+        actions.put(R.string.properties, () -> showProperties(entry));
+        actions.put(R.string.container_export, entry.directory()
+                ? () -> chooseBatchDestination(java.util.List.of(entry)) : () -> confirmExport(entry));
+        actions.put(selection.contains(entry) ? R.string.unselect_action : R.string.select_action,
+                () -> toggleSelection(entry));
+        secure(UiControls.menu(new AlertDialog.Builder(activity).setTitle(entry.name()), actions)
+                .setNegativeButton(R.string.cancel, null));
     }
 
     private void toggleSelection(FatRoot.Entry entry) {
@@ -874,64 +887,35 @@ final class ContainerBrowser {
             playback.show(() -> { if (media == playback) media = null; });
             return;
         }
-        ContainerPreview.Kind kind = ContainerPreview.kind(entry.name());
-        if (kind == null || entry.size() > kind.limit) {
-            showSecure(new AlertDialog.Builder(activity).setTitle(entry.name()).setMessage(
-                    describe(entry) + "\n" + activity.getString(kind == null
-                            ? R.string.container_preview_unsupported : R.string.container_preview_limit)));
+        Class<?> viewer = documentViewer(entry);
+        if (viewer != null) {
+            openDocument(entry, viewer, 0);
             return;
         }
-        CharSequence previousStatus = status.getText();
-        busy = true;
-        list.setEnabled(false);
-        search.setEnabled(false);
-        up.setEnabled(false);
-        status.setText(R.string.loading);
-        worker.execute(() -> {
-            ContainerPreview.Content content = null;
-            try {
-                content = ContainerPreview.read(session, entry, kind);
-            } catch (Exception ignored) {
-                // Invalid data, unsupported codec or disconnected storage.
-            }
-            ContainerPreview.Content loaded = content;
-            activity.runOnUiThread(() -> {
-                if (activity.isDestroyed() || !attached()) {
-                    if (!closed) {
-                        busy = false;
-                        search.setEnabled(true);
-                        list.setEnabled(true);
-                        up.setEnabled(path.size() > 1);
-                        status.setText(previousStatus);
-                    }
-                    if (loaded != null && loaded.image() != null) loaded.image().recycle();
-                    return;
-                }
-                busy = false;
-                search.setEnabled(true);
-                list.setEnabled(true);
-                up.setEnabled(path.size() > 1);
-                status.setText(previousStatus);
-                startSizeScan();
-                AlertDialog.Builder preview = new AlertDialog.Builder(activity).setTitle(entry.name());
-                if (loaded == null) {
-                    preview.setMessage(R.string.container_preview_error);
-                } else if (loaded.image() != null) {
-                    android.widget.ImageView image = new android.widget.ImageView(activity);
-                    image.setContentDescription(entry.name());
-                    image.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
-                    android.widget.FrameLayout frame = new android.widget.FrameLayout(activity);
-                    frame.addView(image, new android.widget.FrameLayout.LayoutParams(-1,
-                            activity.getResources().getDisplayMetrics().heightPixels / 2));
-                    image.setImageBitmap(loaded.image());
-                    preview.setView(frame);
-                } else {
-                    preview.setMessage(loaded.text().isEmpty() ? activity.getString(R.string.container_empty_file)
-                            : loaded.text());
-                }
-                showSecure(preview);
-            });
-        });
+        showSecure(new AlertDialog.Builder(activity).setTitle(entry.name()).setMessage(
+                describe(entry) + "\n" + activity.getString(R.string.container_preview_unsupported)));
+    }
+
+    private void openDocument(FatRoot.Entry entry, Class<?> viewer, int page) {
+        activity.startActivity(new android.content.Intent(activity, viewer)
+                .setData(volume.document(entry)).putExtra("name", entry.name()).putExtra("page", page));
+    }
+
+    private static Class<?> documentViewer(FatRoot.Entry entry) {
+        if ("application/pdf".equals(ContainerPreview.mime(entry.name()))) return PdfViewerActivity.class;
+        return ContainerPreview.kind(entry.name()) == ContainerPreview.Kind.TEXT
+                || CodeSyntax.forFile(entry.name()) != CodeSyntax.Mode.NONE ? TextEditorActivity.class : null;
+    }
+
+    private void sendDocument(FatRoot.Entry entry, boolean share) {
+        var uri = volume.document(entry);
+        String mime = java.util.Objects.toString(ContainerPreview.mime(entry.name()), "text/plain");
+        var intent = share ? new android.content.Intent(android.content.Intent.ACTION_SEND).setType(mime)
+                .putExtra(android.content.Intent.EXTRA_STREAM, uri) : FileAssociations.view(uri, mime);
+        intent.setClipData(android.content.ClipData.newRawUri(entry.name(), uri));
+        intent.addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        try { activity.startActivity(android.content.Intent.createChooser(intent, entry.name())); }
+        catch (RuntimeException unavailable) { status.setText(R.string.error); }
     }
 
     private void showGallery(FatRoot.Entry selected) {

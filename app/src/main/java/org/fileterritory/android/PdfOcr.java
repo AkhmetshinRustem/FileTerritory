@@ -158,8 +158,9 @@ final class PdfOcr {
     private static PDDocument openPictureSource(Context context, Uri source) {
         PDFBoxResourceLoader.init(context.getApplicationContext());
         try (var input = context.getContentResolver().openInputStream(source)) {
-            return input == null ? null : PDDocument.load(input,
-                    MemoryUsageSetting.setupTempFileOnly().setTempDir(context.getCacheDir()));
+            return input == null ? null : PDDocument.load(input, ContainerDocumentProvider.isContainer(source)
+                    ? ContainerDocumentProvider.pdfMemory()
+                    : MemoryUsageSetting.setupTempFileOnly().setTempDir(context.getCacheDir()));
         } catch (IOException | RuntimeException | LinkageError unavailable) {
             return null;
         }

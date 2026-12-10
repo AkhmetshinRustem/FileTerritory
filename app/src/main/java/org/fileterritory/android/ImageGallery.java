@@ -8,7 +8,6 @@ import android.os.Bundle;
 import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowManager;
@@ -16,7 +15,6 @@ import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
 import java.util.HashMap;
@@ -33,7 +31,7 @@ final class ImageGallery implements AutoCloseable {
     final MediaStage stage;
     private final Activity activity;
     private final List<Photo> photos;
-    private final ImageView image;
+    private final ZoomImageView image;
     private final TextView status;
     private final Button info, back;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1, 1, 0, TimeUnit.SECONDS,
@@ -42,9 +40,8 @@ final class ImageGallery implements AutoCloseable {
     private Decoded displayedPhoto;
     private int index, displayedIndex = -1, generation;
     private int direction = 1;
-    private float zoom = 1;
-    private float touchX, touchY;
-    private boolean closed, paused, multiTouch;
+    private float touchX, touchY, lastX, lastY, startLeft, startWidth;
+    private boolean closed, paused;
     private AlertDialog information;
 
     ImageGallery(Activity activity, Window window, List<Photo> photos, int index, Runnable close) {
@@ -53,8 +50,7 @@ final class ImageGallery implements AutoCloseable {
         this.index = index;
         stage = new MediaStage(activity, window, close);
         stage.showControls(false);
-        image = new ImageView(activity);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        image = new ZoomImageView(activity);
         image.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         stage.content.addView(image, new FrameLayout.LayoutParams(-1, -1));
         status = new TextView(activity);
@@ -70,27 +66,23 @@ final class ImageGallery implements AutoCloseable {
         stage.content.setFocusable(true);
         addAccessibleNavigation();
 
-        ScaleGestureDetector scaling = new ScaleGestureDetector(activity,
-                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-                    @Override public boolean onScale(ScaleGestureDetector detector) {
-                        setZoom(zoom * detector.getScaleFactor());
-                        return true;
-                    }
-                });
-        scaling.setQuickScaleEnabled(false);
+        var scaling = new TwoFingerGesture();
         stage.content.setOnTouchListener((view, event) -> {
-            scaling.onTouchEvent(event);
+            if (scaling.handle(event, image::move)) return true;
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
-                touchX = event.getX();
-                touchY = event.getY();
-                multiTouch = false;
-            } else if (event.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN) {
-                multiTouch = true;
-            } else if (event.getActionMasked() == MotionEvent.ACTION_UP && !multiTouch) {
+                touchX = lastX = event.getX();
+                touchY = lastY = event.getY();
+                startLeft = image.leftEdge();
+                startWidth = image.imageWidth();
+            } else if (event.getActionMasked() == MotionEvent.ACTION_MOVE && image.zoom() > 1) {
+                image.move(1, lastX, lastY, event.getX(), event.getY());
+                lastX = event.getX();
+                lastY = event.getY();
+            } else if (event.getActionMasked() == MotionEvent.ACTION_UP) {
                 float dx = event.getX() - touchX;
                 float dy = event.getY() - touchY;
                 int swipe = PageGestures.swipeDirection(dx, dy, UiControls.dp(activity, PageGestures.SWIPE_DISTANCE_DP));
-                if (swipe != 0) {
+                if (swipe != 0 && PageGestures.canTurnFromViewport(swipe, startLeft, startWidth, view.getWidth())) {
                     move(swipe);
                 } else {
                     int slop = UiControls.dp(activity, PageGestures.TAP_SLOP_DP);
@@ -140,8 +132,9 @@ final class ImageGallery implements AutoCloseable {
                 node.setScrollable(photos.size() > 1);
                 if (index > 0) add(node, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, R.string.media_previous_photo);
                 if (index + 1 < photos.size()) add(node, AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, R.string.media_next_photo);
-                if (zoom > 1) add(node, R.id.photo_zoom_out, R.string.zoom_out);
-                if (zoom < 3) add(node, R.id.photo_zoom_in, R.string.zoom_in);
+                if (image.zoom() > 1) add(node, R.id.photo_zoom_out, R.string.zoom_out);
+                if (image.zoom() < ZoomImageView.MAX_ZOOM) add(node, R.id.photo_zoom_in, R.string.zoom_in);
+                image.addPanActions(node);
                 add(node, R.id.photo_details, R.string.photo_info);
             }
 
@@ -152,10 +145,11 @@ final class ImageGallery implements AutoCloseable {
             @Override public boolean performAccessibilityAction(View view, int action, Bundle arguments) {
                 if (action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) return move(-1);
                 if (action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) return move(1);
-                if (action == R.id.photo_zoom_out) { setZoom(zoom - .25f); return true; }
-                if (action == R.id.photo_zoom_in) { setZoom(zoom + .25f); return true; }
+                if (action == R.id.photo_zoom_out) { image.zoomBy(1 / 1.5f); return true; }
+                if (action == R.id.photo_zoom_in) { image.zoomBy(1.5f); return true; }
                 if (action == R.id.photo_details) { showInfo(); return true; }
-                return super.performAccessibilityAction(view, action, arguments);
+                return ZoomImageView.pan(action, image.getWidth(), image.getHeight(), image::move)
+                        || super.performAccessibilityAction(view, action, arguments);
             }
         });
     }
@@ -207,12 +201,6 @@ final class ImageGallery implements AutoCloseable {
         return dialog;
     }
 
-    private void setZoom(float value) {
-        zoom = Math.max(1, Math.min(value, 3));
-        image.setScaleX(zoom);
-        image.setScaleY(zoom);
-    }
-
     private void loadPhoto() {
         int token = ++generation;
         worker.getQueue().clear();
@@ -253,8 +241,8 @@ final class ImageGallery implements AutoCloseable {
         neighbors.keySet().removeIf(candidate -> Math.abs(candidate - target) != 1);
         displayedPhoto = loaded;
         displayedIndex = target;
-        setZoom(1);
         image.setImageDrawable(loaded.image());
+        image.reset();
         status.setVisibility(View.GONE);
         stage.content.setContentDescription(activity.getString(R.string.media_photo_controls, photos.get(target).title()));
     }

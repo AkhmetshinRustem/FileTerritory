@@ -25,11 +25,22 @@ final class PdfPageEdits {
         Page rotate(int degrees) { return new Page(source, index, Math.floorMod(rotation + degrees, 360)); }
     }
     interface Source { InputStream open(int index) throws IOException; }
+    private interface Destination { void save(PDDocument document) throws IOException; }
 
     static void save(File cache, File file, int sourceCount, List<Page> order, Source input,
             BooleanSupplier cancelled) throws IOException {
+        save(MemoryUsageSetting.setupTempFileOnly().setTempDir(cache), document -> document.save(file),
+                sourceCount, order, input, cancelled);
+    }
+
+    static void saveInMemory(java.io.OutputStream output, int sourceCount, List<Page> order, Source input,
+            BooleanSupplier cancelled) throws IOException {
+        save(ContainerDocumentProvider.pdfMemory(), document -> document.save(output), sourceCount, order, input, cancelled);
+    }
+
+    private static void save(MemoryUsageSetting memory, Destination destination, int sourceCount,
+            List<Page> order, Source input, BooleanSupplier cancelled) throws IOException {
         if (order.isEmpty() || order.size() > LIMIT) throw new IOException("Invalid page count");
-        var memory = MemoryUsageSetting.setupTempFileOnly().setTempDir(cache);
         try (var output = new PDDocument(memory)) {
             var merged = new PDFMergerUtility();
             var pages = new ArrayList<List<PDPage>>(sourceCount);
@@ -70,7 +81,8 @@ final class PdfPageEdits {
                 form.setFields(fields);
             }
             check(cancelled);
-            output.save(file);
+            if (tree.getCount() != order.size()) throw new IOException("Invalid PDF output");
+            destination.save(output);
         }
     }
 

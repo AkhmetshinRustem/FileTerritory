@@ -5,17 +5,16 @@ import android.graphics.Bitmap;
 import android.graphics.Matrix;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
-import android.view.ScaleGestureDetector;
 import android.widget.ImageView;
 import java.util.function.IntConsumer;
 
 final class PdfPageView extends ImageView {
     private final Matrix transform = new Matrix();
-    private final ScaleGestureDetector scaleGesture;
+    private final TwoFingerGesture scaleGesture = new TwoFingerGesture();
     private final GestureDetector navigation;
     private final IntConsumer turnPage;
     private final int swipeDistance;
-    private float zoom = 1, left, top, imageWidth;
+    private float zoom = 1, left, top, imageWidth, imageHeight;
     private float startX, startY, startLeft, startImageWidth;
     private int rotation;
     private Bitmap bitmap;
@@ -26,13 +25,6 @@ final class PdfPageView extends ImageView {
         this.turnPage = turnPage;
         swipeDistance = UiControls.dp(context, PageGestures.SWIPE_DISTANCE_DP);
         setScaleType(ScaleType.MATRIX);
-        scaleGesture = new ScaleGestureDetector(context, new ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            @Override public boolean onScale(ScaleGestureDetector selection) {
-                zoomTo(zoom * selection.getScaleFactor(), selection.getFocusX(), selection.getFocusY());
-                return true;
-            }
-        });
-        scaleGesture.setQuickScaleEnabled(false);
         navigation = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onDown(MotionEvent event) { return true; }
             @Override public boolean onSingleTapConfirmed(MotionEvent event) {
@@ -68,10 +60,14 @@ final class PdfPageView extends ImageView {
     void rotatePage() { rotation = (rotation + 90) % 360; zoom = 1; redraw(); }
 
     private void zoomTo(float factor, float x, float y) {
-        float newZoom = Math.max(1, Math.min(6, factor));
+        move(factor / zoom, x, y, x, y);
+    }
+
+    private void move(float factor, float fromX, float fromY, float toX, float toY) {
+        float newZoom = Math.max(1, Math.min(ZoomImageView.MAX_ZOOM, zoom * factor));
         float ratio = newZoom / zoom;
-        left = x - (x - left) * ratio;
-        top = y - (y - top) * ratio;
+        left = toX - (fromX - left) * ratio;
+        top = toY - (fromY - top) * ratio;
         zoom = newZoom;
         redraw();
     }
@@ -84,8 +80,9 @@ final class PdfPageView extends ImageView {
         float scale = Math.min(getWidth() / (float) width, getHeight() / (float) height) * zoom;
         float usedWidth = width * scale, usedHeight = height * scale;
         imageWidth = usedWidth;
-        left = usedWidth <= getWidth() ? (getWidth() - usedWidth) / 2 : Math.max(getWidth() - usedWidth, Math.min(0, left));
-        top = usedHeight <= getHeight() ? (getHeight() - usedHeight) / 2 : Math.max(getHeight() - usedHeight, Math.min(0, top));
+        imageHeight = usedHeight;
+        left = ZoomImageView.bound(left, usedWidth, getWidth());
+        top = ZoomImageView.bound(top, usedHeight, getHeight());
         transform.setRotate(rotation);
         transform.postTranslate(rotation == 90 || rotation == 180 ? width : 0,
                 rotation == 180 || rotation == 270 ? height : 0);
@@ -112,8 +109,7 @@ final class PdfPageView extends ImageView {
             multiTouch = true;
             cancelNavigation(event);
         }
-        scaleGesture.onTouchEvent(event);
-        if (multiTouch) return true;
+        if (scaleGesture.handle(event, this::move)) return true;
         if (action == MotionEvent.ACTION_UP) {
             int direction = PageGestures.swipeDirection(event.getX() - startX, event.getY() - startY, swipeDistance);
             if (direction != 0 && PageGestures.canTurnFromViewport(direction, startLeft, startImageWidth, getWidth())) {
@@ -134,4 +130,10 @@ final class PdfPageView extends ImageView {
     }
 
     @Override public boolean performClick() { super.performClick(); return true; }
+
+    void addPanActions(android.view.accessibility.AccessibilityNodeInfo info) {
+        ZoomImageView.addPanActions(info, left, top, imageWidth, imageHeight, getWidth(), getHeight());
+    }
+
+    boolean pan(int action) { return ZoomImageView.pan(action, getWidth(), getHeight(), this::move); }
 }

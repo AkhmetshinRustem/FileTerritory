@@ -74,6 +74,7 @@ public final class PdfViewerActivity extends Activity {
         page.setAccessibilityDelegate(new View.AccessibilityDelegate() {
             @Override public void onInitializeAccessibilityNodeInfo(View view, AccessibilityNodeInfo node) {
                 super.onInitializeAccessibilityNodeInfo(view, node);
+                page.addPanActions(node);
                 node.setScrollable(pages > 1);
                 if (!busy && index > 0) node.addAction(new AccessibilityNodeInfo.AccessibilityAction(
                         AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD, getString(R.string.pdf_previous)));
@@ -90,7 +91,7 @@ public final class PdfViewerActivity extends Activity {
                     showPage(index + 1);
                     return true;
                 }
-                return super.performAccessibilityAction(view, action, arguments);
+                return page.pan(action) || super.performAccessibilityAction(view, action, arguments);
             }
         });
         stage.content.addView(page, new FrameLayout.LayoutParams(-1, -1));

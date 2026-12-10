@@ -14,7 +14,6 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -618,8 +617,7 @@ public final class FtpsActivity extends Activity {
             AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(entry.name())
                     .setPositiveButton(R.string.close, null);
             if (preview.image() != null) {
-                ImageView image = new ImageView(this);
-                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                var image = new ZoomImageView(this);
                 image.setContentDescription(entry.name());
                 image.setImageBitmap(preview.image());
                 FrameLayout frame = new FrameLayout(this);
