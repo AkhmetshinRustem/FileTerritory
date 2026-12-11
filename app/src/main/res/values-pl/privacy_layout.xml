@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">System</string>
+    <string name="privacy_session">Bieżąca sesja</string>
+    <string name="privacy_enabled">Włączone</string>
+    <string name="privacy_disabled">Wyłączone</string>
+    <string name="privacy_app_settings">Ustawienia aplikacji Androida</string>
+</resources>

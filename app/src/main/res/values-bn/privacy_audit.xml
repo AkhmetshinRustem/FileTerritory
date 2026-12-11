@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">গোপনীয়তা নিরীক্ষা</string>
+    <string name="privacy_audit_scope">অ্যাপের ডেটার অবস্থা। মেমরির বিষয়বস্তু পরীক্ষা করা হয় না।</string>
+    <string name="privacy_memory">ব্যবহৃত Java হিপ</string>
+    <string name="audit_clipboard">কপি তালিকা</string>
+    <string name="audit_listing">বর্তমান ফোল্ডার তালিকা</string>
+    <string name="audit_tabs">খোলা ট্যাব</string>
+    <string name="privacy_thumbnails">RAM-এ থাম্বনেইল</string>
+    <string name="audit_remotes">নেটওয়ার্ক সেশন</string>
+    <string name="audit_containers">মাউন্ট করা কন্টেইনার</string>
+    <string name="audit_grants">সংরক্ষিত ফাইল অনুমতি</string>
+    <string name="privacy_cache">অস্থায়ী ফাইল</string>
+    <string name="privacy_private_files">ব্যক্তিগত ফাইল</string>
+    <string name="privacy_system">অন্য অ্যাপের সন্দেহজনক কার্যকলাপ</string>
+    <string name="privacy_system_scope">Android সেটিংস দেখায়, অন্য অ্যাপের ইতিহাস নয়। এই সংকেত নজরদারির প্রমাণ নয়।</string>
+    <string name="privacy_accessibility">সক্রিয় অ্যাক্সেসিবিলিটি পরিষেবা</string>
+    <string name="privacy_adb">USB ডিবাগিং</string>
+</resources>

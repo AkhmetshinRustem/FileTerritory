@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Chặn ảnh chụp màn hình</string>
+    <string name="disk_duplicates">Tệp trùng lặp</string>
+    <string name="disk_compare">So sánh kết quả quét</string>
+</resources>

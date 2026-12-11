@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">ขนาด</string>
+    <string name="property_duration">ระยะเวลา</string>
+    <string name="property_title">ชื่อเรื่อง</string>
+    <string name="property_artist">ศิลปิน</string>
+    <string name="property_album">อัลบั้ม</string>
+    <string name="property_author">ผู้เขียน</string>
+    <string name="property_preview_length">จำนวนอักขระในตัวอย่าง</string>
+    <string name="property_page_count">จำนวนหน้า</string>
+    <string name="property_current_page">หน้าปัจจุบัน</string>
+</resources>

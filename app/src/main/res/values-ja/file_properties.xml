@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">寸法</string>
+    <string name="property_duration">再生時間</string>
+    <string name="property_title">タイトル</string>
+    <string name="property_artist">アーティスト</string>
+    <string name="property_album">アルバム</string>
+    <string name="property_author">作成者</string>
+    <string name="property_preview_length">プレビューの文字数</string>
+    <string name="property_page_count">ページ数</string>
+    <string name="property_current_page">現在のページ</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Kontrola soukromí</string>
+    <string name="privacy_audit_scope">Přehled dat aplikace. Obsah paměti se nekontroluje.</string>
+    <string name="privacy_memory">Použitá halda Java</string>
+    <string name="audit_clipboard">Seznam kopírování</string>
+    <string name="audit_listing">Seznam aktuální složky</string>
+    <string name="audit_tabs">Otevřené karty</string>
+    <string name="privacy_thumbnails">Miniatury v RAM</string>
+    <string name="audit_remotes">Síťové relace</string>
+    <string name="audit_containers">Připojené kontejnery</string>
+    <string name="audit_grants">Uložená oprávnění k souborům</string>
+    <string name="privacy_cache">Dočasné soubory</string>
+    <string name="privacy_private_files">Soukromé soubory</string>
+    <string name="privacy_system">Podezřelá aktivita jiných aplikací</string>
+    <string name="privacy_system_scope">Android zobrazuje nastavení, nikoli historii jiných aplikací. Tyto signály neprokazují sledování.</string>
+    <string name="privacy_accessibility">Zapnuté služby usnadnění</string>
+    <string name="privacy_adb">Ladění USB</string>
+</resources>

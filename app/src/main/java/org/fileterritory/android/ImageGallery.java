@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.graphics.Color;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
-import android.text.format.Formatter;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -25,8 +24,8 @@ import java.util.concurrent.TimeUnit;
 
 final class ImageGallery implements AutoCloseable {
     interface Decode { Decoded load() throws Exception; }
-    record Decoded(Drawable image, int width, int height) {}
-    record Photo(String title, long size, Decode decode) {}
+    record Decoded(Drawable image, int width, int height, String mime) {}
+    record Photo(String title, long size, long modified, Decode decode) {}
 
     final MediaStage stage;
     private final Activity activity;
@@ -158,14 +157,18 @@ final class ImageGallery implements AutoCloseable {
         if (closed || paused || information != null) return;
         int shown = displayedIndex >= 0 ? displayedIndex : index;
         Photo photo = photos.get(shown);
-        StringBuilder details = new StringBuilder(activity.getString(R.string.media_photo_position, shown + 1, photos.size()));
-        if (photo.size() >= 0) details.append('\n').append(Formatter.formatFileSize(activity, photo.size()));
+        String title = photo.title() == null ? activity.getString(R.string.property_file) : photo.title();
+        String decodedMime = displayedPhoto == null ? null : displayedPhoto.mime();
+        var details = new ItemProperties(activity, title, false, decodedMime == null ? FileTypes.mime(title, null) : decodedMime);
+        details.fileSize(photo.size());
+        if (photo.modified() > 0) details.modified(photo.modified());
         if (displayedPhoto != null && displayedPhoto.width() > 0 && displayedPhoto.height() > 0) {
-            details.append('\n').append(activity.getString(R.string.photo_dimensions,
+            details.add(R.string.property_dimensions, activity.getString(R.string.photo_dimensions,
                     displayedPhoto.width(), displayedPhoto.height()));
         }
-        AlertDialog.Builder builder = new AlertDialog.Builder(activity).setTitle(photo.title())
-                .setMessage(details).setPositiveButton(R.string.close, null);
+        if (photos.size() > 1) details.add(R.string.photo_info,
+                activity.getString(R.string.media_photo_position, shown + 1, photos.size()));
+        AlertDialog.Builder builder = details.dialog().setPositiveButton(R.string.close, null);
         if (photos.size() > 1) builder.setNeutralButton(R.string.media_photo_jump, (dialog, which) -> jumpDialog());
         showPrivate(builder);
     }
@@ -177,7 +180,7 @@ final class ImageGallery implements AutoCloseable {
         number.setSaveEnabled(false);
         number.setText(String.format(java.util.Locale.ROOT, "%d", index + 1));
         number.selectAll();
-        var dialog = showPrivate(new AlertDialog.Builder(activity).setTitle(R.string.media_photo_jump).setView(number)
+        var dialog = showPrivate(new CaptureProtection.DialogBuilder(activity).setTitle(R.string.media_photo_jump).setView(number)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null));
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             int requested;
@@ -194,7 +197,6 @@ final class ImageGallery implements AutoCloseable {
 
     private AlertDialog showPrivate(AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         information = dialog;
         dialog.setOnDismissListener(dismissed -> { if (information == dialog) information = null; });
         dialog.show();

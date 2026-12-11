@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">مسدود کردن عکس صفحه</string>
+    <string name="disk_duplicates">فایل‌های تکراری</string>
+    <string name="disk_compare">مقایسهٔ اسکن‌ها</string>
+</resources>

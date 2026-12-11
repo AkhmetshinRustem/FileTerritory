@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">隐私审计</string>
+    <string name="privacy_audit_scope">应用数据快照，不检查内存内容。</string>
+    <string name="privacy_memory">已用 Java 堆</string>
+    <string name="audit_clipboard">复制列表</string>
+    <string name="audit_listing">当前文件夹列表</string>
+    <string name="audit_tabs">打开的标签页</string>
+    <string name="privacy_thumbnails">内存中的缩略图</string>
+    <string name="audit_remotes">网络会话</string>
+    <string name="audit_containers">已挂载容器</string>
+    <string name="audit_grants">已保存的文件权限</string>
+    <string name="privacy_cache">临时文件</string>
+    <string name="privacy_private_files">应用私有文件</string>
+    <string name="privacy_system">其他应用的可疑活动</string>
+    <string name="privacy_system_scope">Android 显示设置，不提供其他应用的活动历史。这些信号不能证明存在监控。</string>
+    <string name="privacy_accessibility">已启用的无障碍服务</string>
+    <string name="privacy_adb">USB 调试</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">திரைப்பிடிப்புகளைத் தடு</string>
+    <string name="disk_duplicates">நகல் கோப்புகள்</string>
+    <string name="disk_compare">ஸ்கேன்களை ஒப்பிடு</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Rozmiar wybranych plików: %1$s</string>
+    <string name="privacy_grant_consequence">Cofnąć uprawnienie? Android może ponownie poprosić o dostęp.</string>
+    <string name="privacy_profile_consequence">Usunąć profil i zapisane dane połączenia?</string>
+</resources>

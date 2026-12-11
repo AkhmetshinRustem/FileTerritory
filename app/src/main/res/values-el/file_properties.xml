@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Διαστάσεις</string>
+    <string name="property_duration">Διάρκεια</string>
+    <string name="property_title">Τίτλος</string>
+    <string name="property_artist">Καλλιτέχνης</string>
+    <string name="property_album">Άλμπουμ</string>
+    <string name="property_author">Συντάκτης</string>
+    <string name="property_preview_length">Χαρακτήρες στην προεπισκόπηση</string>
+    <string name="property_page_count">Αριθμός σελίδων</string>
+    <string name="property_current_page">Τρέχουσα σελίδα</string>
+</resources>

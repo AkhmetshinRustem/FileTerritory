@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Приватность ванфнема</string>
+    <string name="privacy_audit_scope">Приложениянь даннайхнень кизеф. Памятьса стифне аф ванфневихть.</string>
+    <string name="privacy_memory">Java память</string>
+    <string name="audit_clipboard">Копиямс список</string>
+    <string name="audit_listing">Тейнень папкань список</string>
+    <string name="audit_tabs">Панжад вкладкат</string>
+    <string name="privacy_thumbnails">RAM-са миниатюрат</string>
+    <string name="audit_remotes">Сетень сеанст</string>
+    <string name="audit_containers">Сюлмаф контейнерт</string>
+    <string name="audit_grants">Ванф файлень нолдама</string>
+    <string name="privacy_cache">Временной файлхне</string>
+    <string name="privacy_private_files">Приватнай файлхне</string>
+    <string name="privacy_system">Лия приложениянь сянь тевхне</string>
+    <string name="privacy_system_scope">Android няфти настройкат, лия приложениянь историетне аф няфтевихть. Тя тевхне аф мярьгихть ванфнемать.</string>
+    <string name="privacy_accessibility">Панжад доступность службат</string>
+    <string name="privacy_adb">USB отладка</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">परिमाणे</string>
+    <string name="property_duration">कालावधी</string>
+    <string name="property_title">शीर्षक</string>
+    <string name="property_artist">कलाकार</string>
+    <string name="property_album">अल्बम</string>
+    <string name="property_author">लेखक</string>
+    <string name="property_preview_length">पूर्वावलोकनातील वर्ण</string>
+    <string name="property_page_count">पृष्ठांची संख्या</string>
+    <string name="property_current_page">सध्याचे पृष्ठ</string>
+</resources>

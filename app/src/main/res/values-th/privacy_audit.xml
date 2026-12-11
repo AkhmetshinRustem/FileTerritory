@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">ตรวจสอบความเป็นส่วนตัว</string>
+    <string name="privacy_audit_scope">สถานะข้อมูลแอป ไม่ตรวจสอบเนื้อหาในหน่วยความจำ</string>
+    <string name="privacy_memory">ฮีป Java ที่ใช้</string>
+    <string name="audit_clipboard">รายการคัดลอก</string>
+    <string name="audit_listing">รายการโฟลเดอร์ปัจจุบัน</string>
+    <string name="audit_tabs">แท็บที่เปิด</string>
+    <string name="privacy_thumbnails">ภาพขนาดย่อใน RAM</string>
+    <string name="audit_remotes">เซสชันเครือข่าย</string>
+    <string name="audit_containers">คอนเทนเนอร์ที่เมานต์</string>
+    <string name="audit_grants">สิทธิ์ไฟล์ที่บันทึก</string>
+    <string name="privacy_cache">ไฟล์ชั่วคราว</string>
+    <string name="privacy_private_files">ไฟล์ส่วนตัว</string>
+    <string name="privacy_system">กิจกรรมที่น่าสงสัยของแอปอื่น</string>
+    <string name="privacy_system_scope">Android แสดงการตั้งค่า ไม่แสดงประวัติของแอปอื่น สัญญาณเหล่านี้ไม่ใช่หลักฐานการติดตาม</string>
+    <string name="privacy_accessibility">บริการช่วยการเข้าถึงที่เปิดใช้</string>
+    <string name="privacy_adb">การแก้ไขข้อบกพร่อง USB</string>
+</resources>

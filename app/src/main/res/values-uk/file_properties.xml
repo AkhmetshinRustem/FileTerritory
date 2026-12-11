@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Розміри</string>
+    <string name="property_duration">Тривалість</string>
+    <string name="property_title">Заголовок</string>
+    <string name="property_artist">Виконавець</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Символів у попередньому перегляді</string>
+    <string name="property_page_count">Кількість сторінок</string>
+    <string name="property_current_page">Поточна сторінка</string>
+</resources>

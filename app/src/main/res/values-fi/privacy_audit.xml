@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Tietosuojatarkastus</string>
+    <string name="privacy_audit_scope">Sovelluksen tietojen tila. Muistin sisältöä ei tarkasteta.</string>
+    <string name="privacy_memory">Käytetty Java-keko</string>
+    <string name="audit_clipboard">Kopiointiluettelo</string>
+    <string name="audit_listing">Nykyisen kansion luettelo</string>
+    <string name="audit_tabs">Avoimet välilehdet</string>
+    <string name="privacy_thumbnails">Pikkukuvat RAM-muistissa</string>
+    <string name="audit_remotes">Verkkoistunnot</string>
+    <string name="audit_containers">Liitetyt säilöt</string>
+    <string name="audit_grants">Tallennetut tiedosto-oikeudet</string>
+    <string name="privacy_cache">Väliaikaiset tiedostot</string>
+    <string name="privacy_private_files">Yksityiset tiedostot</string>
+    <string name="privacy_system">Muiden sovellusten epäilyttävä toiminta</string>
+    <string name="privacy_system_scope">Android näyttää asetukset, ei muiden sovellusten historiaa. Nämä tiedot eivät osoita valvontaa.</string>
+    <string name="privacy_accessibility">Käytössä olevat esteettömyyspalvelut</string>
+    <string name="privacy_adb">USB-virheenkorjaus</string>
+</resources>

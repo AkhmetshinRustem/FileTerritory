@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">크기</string>
+    <string name="property_duration">재생 시간</string>
+    <string name="property_title">제목</string>
+    <string name="property_artist">아티스트</string>
+    <string name="property_album">앨범</string>
+    <string name="property_author">작성자</string>
+    <string name="property_preview_length">미리보기 글자 수</string>
+    <string name="property_page_count">페이지 수</string>
+    <string name="property_current_page">현재 페이지</string>
+</resources>

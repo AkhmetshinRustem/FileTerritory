@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">تدقيق الخصوصية</string>
+    <string name="privacy_audit_scope">حالة بيانات التطبيق. لا يُفحص محتوى الذاكرة.</string>
+    <string name="privacy_memory">ذاكرة Java المستخدمة</string>
+    <string name="audit_clipboard">قائمة النسخ</string>
+    <string name="audit_listing">قائمة المجلد الحالي</string>
+    <string name="audit_tabs">علامات التبويب المفتوحة</string>
+    <string name="privacy_thumbnails">صور مصغرة في الذاكرة</string>
+    <string name="audit_remotes">جلسات الشبكة</string>
+    <string name="audit_containers">الحاويات المركبة</string>
+    <string name="audit_grants">أذونات الملفات المحفوظة</string>
+    <string name="privacy_cache">ملفات مؤقتة</string>
+    <string name="privacy_private_files">ملفات خاصة</string>
+    <string name="privacy_system">نشاط مريب في التطبيقات الأخرى</string>
+    <string name="privacy_system_scope">يعرض Android الإعدادات لا سجل التطبيقات الأخرى. هذه الإشارات لا تثبت المراقبة.</string>
+    <string name="privacy_accessibility">خدمات تسهيل الاستخدام النشطة</string>
+    <string name="privacy_adb">تصحيح أخطاء USB</string>
+</resources>

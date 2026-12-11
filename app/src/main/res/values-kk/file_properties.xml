@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Өлшемдер</string>
+    <string name="property_duration">Ұзақтығы</string>
+    <string name="property_title">Тақырып</string>
+    <string name="property_artist">Орындаушы</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Алдын ала қараудағы таңбалар</string>
+    <string name="property_page_count">Беттер саны</string>
+    <string name="property_current_page">Ағымдағы бет</string>
+</resources>

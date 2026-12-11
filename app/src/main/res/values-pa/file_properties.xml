@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">ਮਾਪ</string>
+    <string name="property_duration">ਮਿਆਦ</string>
+    <string name="property_title">ਸਿਰਲੇਖ</string>
+    <string name="property_artist">ਕਲਾਕਾਰ</string>
+    <string name="property_album">ਐਲਬਮ</string>
+    <string name="property_author">ਲੇਖਕ</string>
+    <string name="property_preview_length">ਪੂਰਵ-ਝਲਕ ਵਿੱਚ ਅੱਖਰ</string>
+    <string name="property_page_count">ਸਫ਼ਿਆਂ ਦੀ ਗਿਣਤੀ</string>
+    <string name="property_current_page">ਮੌਜੂਦਾ ਸਫ਼ਾ</string>
+</resources>

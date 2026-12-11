@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">ขนาดไฟล์ที่เลือก: %1$s</string>
+    <string name="privacy_grant_consequence">เพิกถอนสิทธิ์หรือไม่ Android อาจขอสิทธิ์เข้าถึงอีกครั้ง</string>
+    <string name="privacy_profile_consequence">ลบโปรไฟล์และข้อมูลการเชื่อมต่อที่บันทึกไว้หรือไม่</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">حظر لقطات الشاشة</string>
+    <string name="disk_duplicates">الملفات المكررة</string>
+    <string name="disk_compare">مقارنة نتائج الفحص</string>
+</resources>

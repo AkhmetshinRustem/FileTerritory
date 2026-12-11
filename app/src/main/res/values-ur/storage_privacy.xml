@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">اسکرین شاٹس روکیں</string>
+    <string name="disk_duplicates">نقل فائلیں</string>
+    <string name="disk_compare">اسکین کا موازنہ کریں</string>
+</resources>

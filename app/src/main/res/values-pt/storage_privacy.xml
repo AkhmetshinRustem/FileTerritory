@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Bloquear capturas de tela</string>
+    <string name="disk_duplicates">Arquivos duplicados</string>
+    <string name="disk_compare">Comparar análises</string>
+</resources>

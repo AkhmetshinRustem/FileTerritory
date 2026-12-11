@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Adatvédelmi ellenőrzés</string>
+    <string name="privacy_audit_scope">Az alkalmazásadatok állapota. A memória tartalmát nem vizsgálja.</string>
+    <string name="privacy_memory">Használt Java-halom</string>
+    <string name="audit_clipboard">Másolási lista</string>
+    <string name="audit_listing">Aktuális mappalista</string>
+    <string name="audit_tabs">Megnyitott lapok</string>
+    <string name="privacy_thumbnails">Bélyegképek a RAM-ban</string>
+    <string name="audit_remotes">Hálózati munkamenetek</string>
+    <string name="audit_containers">Csatlakoztatott tárolók</string>
+    <string name="audit_grants">Mentett fájlengedélyek</string>
+    <string name="privacy_cache">Ideiglenes fájlok</string>
+    <string name="privacy_private_files">Privát fájlok</string>
+    <string name="privacy_system">Más alkalmazások gyanús tevékenysége</string>
+    <string name="privacy_system_scope">Az Android beállításokat mutat, nem más alkalmazások előzményeit. Ezek a jelek nem bizonyítják a megfigyelést.</string>
+    <string name="privacy_accessibility">Aktív akadálymentesítési szolgáltatások</string>
+    <string name="privacy_adb">USB-hibakeresés</string>
+</resources>

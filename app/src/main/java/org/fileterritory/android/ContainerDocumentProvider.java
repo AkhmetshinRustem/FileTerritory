@@ -21,18 +21,48 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ContainerDocumentProvider extends ContentProvider {
     private static final String AUTHORITY = "org.fileterritory.android.container";
     private static final long PDF_MEMORY_LIMIT = 64L * 1024 * 1024;
-    private record Document(ContainerHeader.Session session, FatRoot.Entry entry) {}
+    private record Document(ContainerHeader.Session session, FatRoot.Entry folder, FatRoot.Entry entry, long revision) {}
     private static final ConcurrentHashMap<String, Document> documents = new ConcurrentHashMap<>();
     private Handler reader;
 
-    static Uri register(ContainerHeader.Session session, FatRoot.Entry entry) {
+    static Uri register(ContainerHeader.Session session, FatRoot.Entry folder, FatRoot.Entry entry) {
         String id = UUID.randomUUID().toString();
-        documents.put(id, new Document(session, entry));
+        documents.put(id, new Document(session, folder, entry, session.revision()));
         return new Uri.Builder().scheme("content").authority(AUTHORITY).appendPath(id).build();
     }
 
     static void remove(Uri uri) { documents.remove(uri.getLastPathSegment()); }
     static boolean isContainer(Uri uri) { return uri != null && AUTHORITY.equals(uri.getAuthority()); }
+
+    static boolean canReplace(Uri uri) {
+        Document document = find(uri);
+        return document != null && (document.folder() == null || !document.folder().readOnly())
+                && document.session().canReplace(document.entry());
+    }
+
+    static boolean acceptsSize(Uri uri, int size) {
+        Document document = find(uri);
+        return document != null && (document.entry().size() == size || document.session().canResize());
+    }
+
+    static boolean available(Uri uri) { return find(uri) != null; }
+
+    static boolean replace(Uri uri, byte[] data, byte[] expected)
+            throws IOException, java.security.GeneralSecurityException {
+        Document document = find(uri);
+        if (document == null) throw new IOException("Container closed");
+        synchronized (document.session()) {
+            if (document.revision() != document.session().revision()) return false;
+            if (data.length == document.entry().size() && data.length == document.entry().initialized()) {
+                return document.session().replaceSameSize(document.folder(), document.entry(), data, expected);
+            }
+            FatRoot.Entry updated = document.session().resize(document.folder(), document.entry(), data, expected);
+            if (updated == null) return false;
+            documents.replace(uri.getLastPathSegment(), document,
+                    new Document(document.session(), document.folder(), updated, document.session().revision()));
+            return true;
+        }
+    }
 
     static com.tom_roush.pdfbox.io.MemoryUsageSetting pdfMemory() {
         return com.tom_roush.pdfbox.io.MemoryUsageSetting.setupMainMemoryOnly(PDF_MEMORY_LIMIT);
@@ -46,7 +76,9 @@ public final class ContainerDocumentProvider extends ContentProvider {
     }
 
     private static Document find(Uri uri) {
-        return isContainer(uri) && uri.getPathSegments().size() == 1 ? documents.get(uri.getLastPathSegment()) : null;
+        if (!isContainer(uri) || uri.getPathSegments().size() != 1) return null;
+        Document document = documents.get(uri.getLastPathSegment());
+        return document != null && document.revision() == document.session().revision() ? document : null;
     }
 
     @Override public String getType(Uri uri) {
@@ -81,7 +113,12 @@ public final class ContainerDocumentProvider extends ContentProvider {
                         ParcelFileDescriptor.MODE_READ_ONLY, new ProxyFileDescriptorCallback() {
                             @Override public long onGetSize() { return file.getSize(); }
                             @Override public int onRead(long offset, int size, byte[] data) throws ErrnoException {
-                                try { return Math.max(0, file.readAt(offset, data, 0, size)); }
+                                try {
+                                    synchronized (document.session()) {
+                                        if (document.revision() != document.session().revision()) throw new IOException("Entry changed");
+                                        return Math.max(0, file.readAt(offset, data, 0, size));
+                                    }
+                                }
                                 catch (IOException failure) { throw new ErrnoException("read", OsConstants.EIO, failure); }
                             }
                             @Override public void onRelease() { file.close(); }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">所選檔案大小：%1$s</string>
+    <string name="privacy_grant_consequence">撤銷此權限？Android 可能會再次要求存取權。</string>
+    <string name="privacy_profile_consequence">刪除此連線設定與儲存的連線資訊？</string>
+</resources>

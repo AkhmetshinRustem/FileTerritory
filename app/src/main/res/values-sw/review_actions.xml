@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Ukubwa wa faili zilizochaguliwa: %1$s</string>
+    <string name="privacy_grant_consequence">Ubatilishe ruhusa? Android inaweza kuomba ufikiaji tena.</string>
+    <string name="privacy_profile_consequence">Ufute wasifu na maelezo ya muunganisho yaliyohifadhiwa?</string>
+</resources>

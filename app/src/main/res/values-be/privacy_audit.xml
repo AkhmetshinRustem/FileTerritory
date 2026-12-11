@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Аўдыт прыватнасці</string>
+    <string name="privacy_audit_scope">Здымак даных праграмы. Змесціва памяці не скануецца.</string>
+    <string name="privacy_memory">Занятая куча Java</string>
+    <string name="audit_clipboard">Спіс капіявання</string>
+    <string name="audit_listing">Спіс бягучай папкі</string>
+    <string name="audit_tabs">Адкрытыя ўкладкі</string>
+    <string name="privacy_thumbnails">Мініяцюры ў АЗП</string>
+    <string name="audit_remotes">Сеткавыя сесіі</string>
+    <string name="audit_containers">Змантаваныя кантэйнеры</string>
+    <string name="audit_grants">Захаваныя дазволы на файлы</string>
+    <string name="privacy_cache">Часовыя файлы</string>
+    <string name="privacy_private_files">Прыватныя файлы</string>
+    <string name="privacy_system">Падазроная актыўнасць іншых праграм</string>
+    <string name="privacy_system_scope">Android паказвае налады, але не гісторыю іншых праграм. Гэтыя прыкметы не даказваюць сачэнне.</string>
+    <string name="privacy_accessibility">Уключаныя службы даступнасці</string>
+    <string name="privacy_adb">Адладка USB</string>
+</resources>

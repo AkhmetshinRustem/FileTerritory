@@ -97,7 +97,7 @@ final class FileAssociations {
         panel.addView(list, new LinearLayout.LayoutParams(-1, -2));
         var options = new ArrayAdapter<>(owner, R.layout.menu_action, new ArrayList<>(formats));
         list.setAdapter(options);
-        AlertDialog dialog = new AlertDialog.Builder(owner).setTitle(R.string.association_settings)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(owner).setTitle(R.string.association_settings)
                 .setView(panel).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.association_add_extension, (d, which) -> enterExtension()).create();
         dialog.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_HIDDEN
@@ -128,7 +128,7 @@ final class FileAssociations {
         input.setSingleLine();
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setHint(R.string.association_extension_hint);
-        AlertDialog dialog = new AlertDialog.Builder(owner).setTitle(R.string.association_add_extension)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(owner).setTitle(R.string.association_add_extension)
                 .setView(input).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, null).create();
         dialog.show();
@@ -177,7 +177,7 @@ final class FileAssociations {
             labels.add(label);
         });
         String format = key.startsWith("ext:") ? "." + key.substring(4) : key.substring(5);
-        new AlertDialog.Builder(owner).setTitle(owner.getString(R.string.association_title_format, format))
+        new CaptureProtection.DialogBuilder(owner).setTitle(owner.getString(R.string.association_title_format, format))
                 .setSingleChoiceItems(labels.toArray(new String[0]), handlers.indexOf(current), (dialog, index) -> {
                     String handler = handlers.get(index);
                     if (handler.isEmpty()) defaults.edit().remove(key).apply();

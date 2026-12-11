@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Blochează capturile de ecran</string>
+    <string name="disk_duplicates">Fișiere duplicate</string>
+    <string name="disk_compare">Compară scanările</string>
+</resources>

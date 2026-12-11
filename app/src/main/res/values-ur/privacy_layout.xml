@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">سسٹم</string>
+    <string name="privacy_session">موجودہ سیشن</string>
+    <string name="privacy_enabled">فعال</string>
+    <string name="privacy_disabled">غیر فعال</string>
+    <string name="privacy_app_settings">Android ایپ ترتیبات</string>
+</resources>

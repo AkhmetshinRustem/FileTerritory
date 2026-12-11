@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Boyutlar</string>
+    <string name="property_duration">Süre</string>
+    <string name="property_title">Başlık</string>
+    <string name="property_artist">Sanatçı</string>
+    <string name="property_album">Albüm</string>
+    <string name="property_author">Yazar</string>
+    <string name="property_preview_length">Önizlemedeki karakter sayısı</string>
+    <string name="property_page_count">Sayfa sayısı</string>
+    <string name="property_current_page">Geçerli sayfa</string>
+</resources>

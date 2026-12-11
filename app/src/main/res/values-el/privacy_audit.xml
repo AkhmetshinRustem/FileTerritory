@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Έλεγχος απορρήτου</string>
+    <string name="privacy_audit_scope">Κατάσταση δεδομένων εφαρμογής. Το περιεχόμενο μνήμης δεν ελέγχεται.</string>
+    <string name="privacy_memory">Χρησιμοποιημένος σωρός Java</string>
+    <string name="audit_clipboard">Λίστα αντιγραφής</string>
+    <string name="audit_listing">Λίστα τρέχοντος φακέλου</string>
+    <string name="audit_tabs">Ανοιχτές καρτέλες</string>
+    <string name="privacy_thumbnails">Μικρογραφίες στη RAM</string>
+    <string name="audit_remotes">Συνδέσεις δικτύου</string>
+    <string name="audit_containers">Προσαρτημένοι περιέκτες</string>
+    <string name="audit_grants">Αποθηκευμένες άδειες αρχείων</string>
+    <string name="privacy_cache">Προσωρινά αρχεία</string>
+    <string name="privacy_private_files">Ιδιωτικά αρχεία</string>
+    <string name="privacy_system">Ύποπτη δραστηριότητα άλλων εφαρμογών</string>
+    <string name="privacy_system_scope">Το Android δείχνει ρυθμίσεις, όχι ιστορικό άλλων εφαρμογών. Τα στοιχεία δεν αποδεικνύουν παρακολούθηση.</string>
+    <string name="privacy_accessibility">Ενεργές υπηρεσίες προσβασιμότητας</string>
+    <string name="privacy_adb">Εντοπισμός σφαλμάτων USB</string>
+</resources>

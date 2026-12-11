@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Аудит приватності</string>
+    <string name="privacy_audit_scope">Знімок даних програми. Вміст оперативної пам’яті не сканується.</string>
+    <string name="privacy_memory">Зайнята купа Java</string>
+    <string name="audit_clipboard">Список копіювання</string>
+    <string name="audit_listing">Список поточної папки</string>
+    <string name="audit_tabs">Відкриті вкладки</string>
+    <string name="privacy_thumbnails">Мініатюри в ОЗП</string>
+    <string name="audit_remotes">Мережеві сеанси</string>
+    <string name="audit_containers">Змонтовані контейнери</string>
+    <string name="audit_grants">Збережені дозволи на файли</string>
+    <string name="privacy_cache">Тимчасові файли</string>
+    <string name="privacy_private_files">Закриті файли програми</string>
+    <string name="privacy_system">Підозріла активність інших програм</string>
+    <string name="privacy_system_scope">Android показує налаштування, але не історію дій інших програм. Ці ознаки не доводять стеження.</string>
+    <string name="privacy_accessibility">Увімкнені служби доступності</string>
+    <string name="privacy_adb">Налагодження USB</string>
+</resources>

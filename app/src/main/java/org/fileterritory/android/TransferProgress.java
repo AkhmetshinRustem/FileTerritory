@@ -13,7 +13,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 final class TransferProgress {
     private final Activity activity;
     private final int total;
-    private final boolean moving;
     private final AlertDialog dialog;
     private final ProgressBar bar;
     private final TextView position, item, bytes;
@@ -24,7 +23,6 @@ final class TransferProgress {
 
     TransferProgress(Activity activity, boolean moving, int total) {
         this.activity = activity;
-        this.moving = moving;
         this.total = total;
         LinearLayout content = new LinearLayout(activity);
         content.setOrientation(LinearLayout.VERTICAL);
@@ -46,11 +44,12 @@ final class TransferProgress {
         item.setMaxLines(2);
         item.setEllipsize(TextUtils.TruncateAt.END);
         item.setText(R.string.loading);
+        item.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
         content.addView(item);
         bytes = new TextView(activity);
         bytes.setTextColor(palette.muted());
-        if (!moving) content.addView(bytes);
-        dialog = new AlertDialog.Builder(activity).setTitle(moving ? R.string.transfer_moving : R.string.transfer_copying)
+        content.addView(bytes);
+        dialog = new CaptureProtection.DialogBuilder(activity).setTitle(moving ? R.string.transfer_moving : R.string.transfer_copying)
                 .setView(content).setNegativeButton(R.string.cancel, null).setCancelable(false).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(view -> {
@@ -67,6 +66,7 @@ final class TransferProgress {
         completed = index;
         currentName = name;
         transferred = 0;
+        nextUpdate = 0;
         publish();
     }
 
@@ -88,8 +88,9 @@ final class TransferProgress {
                 position.setText(activity.getString(R.string.transfer_position, processed, total));
                 bar.setProgress(processed);
             }
-            item.setText(name);
-            if (!moving) bytes.setText(activity.getString(R.string.transfer_written, Formatter.formatFileSize(activity, count)));
+            if (!TextUtils.equals(item.getText(), name)) item.setText(name);
+            bytes.setText(count > 0 ? activity.getString(R.string.transfer_written,
+                    Formatter.formatFileSize(activity, count)) : "");
         });
     }
 

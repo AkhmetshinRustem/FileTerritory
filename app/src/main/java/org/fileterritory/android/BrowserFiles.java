@@ -28,7 +28,7 @@ final class BrowserFiles<T> extends FrameLayout {
     private AbsListView list;
     private FileGridAdapter<T> adapter;
     private boolean grid;
-    private Boolean userGrid;
+    private Integer userMode;
 
     BrowserFiles(Context context, Appearance.Palette palette, Function<T, String> name, Function<T, String> details,
             Function<T, String> mime, Predicate<T> directory, Consumer<T> open, Consumer<T> menu,
@@ -80,20 +80,42 @@ final class BrowserFiles<T> extends FrameLayout {
     void submit(List<T> items) {
         entries = List.copyOf(items);
         selected.retainAll(entries);
-        int mode = settings.getInt("display_mode", 0);
-        long photos = mode == 0 && userGrid == null ? entries.stream().filter(item -> {
-            String type = mime.apply(item);
-            return type != null && type.startsWith("image/");
-        }).count() : 0;
-        boolean layout = userGrid != null ? userGrid : mode == 2 || mode == 0 && photos >= 6 && photos * 2 >= entries.size();
-        if (layout != grid) { grid = layout; rebuild(); }
-        else adapter.submit(entries);
+        if (!updateLayout()) adapter.submit(entries);
         changed.run();
     }
 
-    void toggleLayout() { userGrid = grid = !grid; rebuild(); }
+    private boolean updateLayout() {
+        int mode = displayMode();
+        long photos = mode == 0 ? entries.stream().filter(item -> {
+            String type = mime.apply(item);
+            return type != null && type.startsWith("image/");
+        }).count() : 0;
+        boolean layout = mode == 2 || mode == 0 && photos >= 6 && photos * 2 >= entries.size();
+        if (layout == grid) return false;
+        grid = layout;
+        rebuild();
+        return true;
+    }
+
+    void chooseLayout(boolean secure) {
+        FileViewOptions.display(getContext(), palette, secure, displayMode(), mode -> {
+            userMode = mode;
+            updateLayout();
+            list.requestLayout();
+        });
+    }
+
+    private int displayMode() { return userMode == null ? settings.getInt("display_mode", 0) : userMode; }
+    Integer layoutPreference() { return userMode; }
+    void restoreLayout(Integer preference) { userMode = preference; }
     AbsListView list() { return list; }
+    void refreshThumbnails() { adapter.notifyDataSetChanged(); }
     List<T> selection() { return List.copyOf(selected); }
+    void restoreSelection(java.util.function.Predicate<T> matches) {
+        selected.clear();
+        for (T entry : entries) if (matches.test(entry)) selected.add(entry);
+        refreshSelection();
+    }
     void select(T item) { mark(item, !selected.contains(item)); }
     void toggleAll() {
         if (selected.size() == entries.size()) selected.clear();

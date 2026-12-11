@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">ਪਰਦੇਦਾਰੀ ਜਾਂਚ</string>
+    <string name="privacy_audit_scope">ਐਪ ਡਾਟੇ ਦੀ ਹਾਲਤ। ਮੈਮੋਰੀ ਦੀ ਸਮੱਗਰੀ ਨਹੀਂ ਜਾਂਚੀ ਜਾਂਦੀ।</string>
+    <string name="privacy_memory">ਵਰਤਿਆ Java ਹੀਪ</string>
+    <string name="audit_clipboard">ਕਾਪੀ ਸੂਚੀ</string>
+    <string name="audit_listing">ਮੌਜੂਦਾ ਫੋਲਡਰ ਸੂਚੀ</string>
+    <string name="audit_tabs">ਖੁੱਲ੍ਹੀਆਂ ਟੈਬਾਂ</string>
+    <string name="privacy_thumbnails">RAM ਵਿੱਚ ਥੰਬਨੇਲ</string>
+    <string name="audit_remotes">ਨੈੱਟਵਰਕ ਸੈਸ਼ਨ</string>
+    <string name="audit_containers">ਮਾਊਂਟ ਕੀਤੇ ਕੰਟੇਨਰ</string>
+    <string name="audit_grants">ਸੰਭਾਲੀਆਂ ਫ਼ਾਈਲ ਇਜਾਜ਼ਤਾਂ</string>
+    <string name="privacy_cache">ਅਸਥਾਈ ਫ਼ਾਈਲਾਂ</string>
+    <string name="privacy_private_files">ਨਿੱਜੀ ਫ਼ਾਈਲਾਂ</string>
+    <string name="privacy_system">ਹੋਰ ਐਪਾਂ ਦੀ ਸ਼ੱਕੀ ਸਰਗਰਮੀ</string>
+    <string name="privacy_system_scope">Android ਸੈਟਿੰਗਾਂ ਦਿਖਾਉਂਦਾ ਹੈ, ਹੋਰ ਐਪਾਂ ਦਾ ਇਤਿਹਾਸ ਨਹੀਂ। ਇਹ ਸੰਕੇਤ ਨਿਗਰਾਨੀ ਦਾ ਸਬੂਤ ਨਹੀਂ।</string>
+    <string name="privacy_accessibility">ਸਰਗਰਮ ਪਹੁੰਚਯੋਗਤਾ ਸੇਵਾਵਾਂ</string>
+    <string name="privacy_adb">USB ਡੀਬੱਗਿੰਗ</string>
+</resources>

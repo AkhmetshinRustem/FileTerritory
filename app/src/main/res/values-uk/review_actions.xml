@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Розмір вибраних файлів: %1$s</string>
+    <string name="privacy_grant_consequence">Відкликати дозвіл? Android може знову запитати доступ.</string>
+    <string name="privacy_profile_consequence">Видалити профіль і збережені дані підключення?</string>
+</resources>

@@ -7,6 +7,9 @@ import android.provider.DocumentsContract;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.security.DigestInputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -21,15 +24,38 @@ import java.util.function.LongConsumer;
 final class FileCopy {
     static void copy(ContentResolver resolver, DocumentTree.Node source, Uri destination,
             BooleanSupplier cancelled, LongConsumer progress) throws IOException {
-        copy(resolver, source, destination, false, cancelled, progress);
+        copy(resolver, source, destination, false, false, cancelled, progress);
+    }
+
+    static void copyKeepingBoth(ContentResolver resolver, DocumentTree.Node source, Uri destination,
+            BooleanSupplier cancelled, LongConsumer progress) throws IOException {
+        copy(resolver, source, destination, true, false, cancelled, progress);
     }
 
     static void duplicate(ContentResolver resolver, DocumentTree.Node source, Uri parent,
             BooleanSupplier cancelled, LongConsumer progress) throws IOException {
-        copy(resolver, source, parent, true, cancelled, progress);
+        copy(resolver, source, parent, true, false, cancelled, progress);
     }
 
-    private static void copy(ContentResolver resolver, DocumentTree.Node source, Uri destination, boolean duplicate,
+    static void moveAcross(ContentResolver resolver, DocumentTree.Node source, Uri destination, boolean keepBoth,
+            BooleanSupplier cancelled, LongConsumer progress) throws IOException {
+        var snapshot = copy(resolver, source, destination, keepBoth, true, cancelled, progress);
+        DocumentTree.checkCancelled(cancelled);
+        if (!snapshot.equals(DocumentTree.snapshot(resolver, List.of(source), cancelled))) {
+            throw new IOException("Source changed during transfer");
+        }
+        // Complete source cleanup without accepting cancellation between deletions.
+        for (int i = snapshot.size() - 1; i >= 0; i--) {
+            var node = snapshot.get(i).node();
+            if ((node.directory() && !isEmpty(resolver, node.uri()))
+                    || !DocumentsContract.deleteDocument(resolver, node.uri())) {
+                throw new IOException("Verified destination retained; source cleanup incomplete");
+            }
+        }
+    }
+
+    private static List<DocumentTree.Item> copy(ContentResolver resolver, DocumentTree.Node source, Uri destination,
+            boolean duplicate, boolean verify,
             BooleanSupplier cancelled, LongConsumer progress) throws IOException {
         DocumentTree.checkCancelled(cancelled);
         boolean sameProvider = Objects.equals(source.uri().getAuthority(), destination.getAuthority());
@@ -40,7 +66,8 @@ final class FileCopy {
         }
         List<DocumentTree.Item> items = DocumentTree.snapshot(resolver, List.of(source), cancelled);
         var existing = inspectDestination(resolver, destination, cancelled);
-        String rootName = duplicate ? DuplicateNames.choose(source.name(), source.directory(), existing.names()) : source.name();
+        String rootName = duplicate && existing.names().contains(source.name())
+                ? DuplicateNames.choose(source.name(), source.directory(), existing.names()) : source.name();
         if (!duplicate && existing.names().contains(rootName)) throw new IOException("Name already exists");
         Set<String> protectedIds = existing.ids();
         if (sameProvider) {
@@ -66,11 +93,12 @@ final class FileCopy {
                 written.add(created);
                 if (!node.directory()) {
                     long previous = transferred;
-                    transferred += stream(resolver, node.uri(), created, buffer, cancelled,
+                    transferred += stream(resolver, node.uri(), created, buffer, verify, cancelled,
                             count -> progress.accept(previous + count));
                 }
             }
             DocumentTree.checkCancelled(cancelled);
+            return items;
         } catch (Exception failure) {
             for (int i = written.size() - 1; i >= 0; i--) {
                 Uri uri = written.get(i);
@@ -88,22 +116,51 @@ final class FileCopy {
         }
     }
 
-    private static long stream(ContentResolver resolver, Uri source, Uri destination, byte[] buffer,
+    private static long stream(ContentResolver resolver, Uri source, Uri destination, byte[] buffer, boolean verify,
             BooleanSupplier cancelled, LongConsumer progress) throws IOException {
-        if (RemoteDocumentsProvider.isRemote(destination)) {
-            try (InputStream in = resolver.openInputStream(source)) {
-                if (in == null) throw new IOException("Cannot open source stream");
-                long[] total = {0};
-                RemoteDocumentsProvider.write(destination, in, cancelled, count -> {
-                    total[0] = count;
-                    progress.accept(count);
-                });
-                return total[0];
+        MessageDigest digest = verify ? digest() : null;
+        long size;
+        try (InputStream sourceStream = RemoteDocumentsProvider.openTransferInput(resolver, source, destination)) {
+            if (sourceStream == null) throw new IOException("Cannot open source stream");
+            InputStream input = digest == null ? sourceStream : new DigestInputStream(sourceStream, digest);
+            size = write(resolver, input, destination, buffer, cancelled, progress);
+        }
+        if (digest != null) {
+            byte[] expected = digest.digest();
+            try (InputStream target = RemoteDocumentsProvider.openTransferInput(resolver, destination, null)) {
+                if (target == null) throw new IOException("Cannot verify destination");
+                int count;
+                long actual = 0;
+                while ((count = target.read(buffer)) != -1) {
+                    DocumentTree.checkCancelled(cancelled);
+                    actual += count;
+                    digest.update(buffer, 0, count);
+                }
+                if (actual != size || !MessageDigest.isEqual(expected, digest.digest())) {
+                    throw new IOException("Destination verification failed");
+                }
             }
         }
-        try (InputStream in = resolver.openInputStream(source);
-                OutputStream out = resolver.openOutputStream(destination, "w")) {
-            if (in == null || out == null) throw new IOException("Cannot open file stream");
+        return size;
+    }
+
+    private static MessageDigest digest() throws IOException {
+        try { return MessageDigest.getInstance("SHA-256"); }
+        catch (NoSuchAlgorithmException unavailable) { throw new IOException(unavailable); }
+    }
+
+    private static long write(ContentResolver resolver, InputStream in, Uri destination, byte[] buffer,
+            BooleanSupplier cancelled, LongConsumer progress) throws IOException {
+        if (RemoteDocumentsProvider.isRemote(destination)) {
+            long[] total = {0};
+            RemoteDocumentsProvider.write(destination, in, cancelled, count -> {
+                total[0] = count;
+                progress.accept(count);
+            });
+            return total[0];
+        }
+        try (OutputStream out = resolver.openOutputStream(destination, "w")) {
+            if (out == null) throw new IOException("Cannot open file stream");
             long transferred = 0;
             int count;
             while (true) {

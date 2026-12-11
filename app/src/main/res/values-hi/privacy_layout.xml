@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">सिस्टम</string>
+    <string name="privacy_session">वर्तमान सत्र</string>
+    <string name="privacy_enabled">चालू</string>
+    <string name="privacy_disabled">बंद</string>
+    <string name="privacy_app_settings">Android ऐप सेटिंग</string>
+</resources>

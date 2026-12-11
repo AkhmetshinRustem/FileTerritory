@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Integritetskontroll</string>
+    <string name="privacy_audit_scope">Ögonblicksbild av appdata. Minnesinnehållet granskas inte.</string>
+    <string name="privacy_memory">Använd Java-heap</string>
+    <string name="audit_clipboard">Kopieringslista</string>
+    <string name="audit_listing">Aktuell mapplista</string>
+    <string name="audit_tabs">Öppna flikar</string>
+    <string name="privacy_thumbnails">Miniatyrer i RAM</string>
+    <string name="audit_remotes">Nätverkssessioner</string>
+    <string name="audit_containers">Monterade behållare</string>
+    <string name="audit_grants">Sparade filbehörigheter</string>
+    <string name="privacy_cache">Tillfälliga filer</string>
+    <string name="privacy_private_files">Privata filer</string>
+    <string name="privacy_system">Misstänkt aktivitet i andra appar</string>
+    <string name="privacy_system_scope">Android visar inställningar, inte historik för andra appar. Signalerna bevisar inte övervakning.</string>
+    <string name="privacy_accessibility">Aktiva tillgänglighetstjänster</string>
+    <string name="privacy_adb">USB-felsökning</string>
+</resources>

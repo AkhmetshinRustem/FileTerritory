@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Mga sukat</string>
+    <string name="property_duration">Tagal</string>
+    <string name="property_title">Pamagat</string>
+    <string name="property_artist">Artista</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">May-akda</string>
+    <string name="property_preview_length">Mga character sa preview</string>
+    <string name="property_page_count">Bilang ng mga pahina</string>
+    <string name="property_current_page">Kasalukuyang pahina</string>
+</resources>

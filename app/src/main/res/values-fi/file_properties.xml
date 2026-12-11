@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Mitat</string>
+    <string name="property_duration">Kesto</string>
+    <string name="property_title">Otsikko</string>
+    <string name="property_artist">Esittäjä</string>
+    <string name="property_album">Albumi</string>
+    <string name="property_author">Tekijä</string>
+    <string name="property_preview_length">Merkkejä esikatselussa</string>
+    <string name="property_page_count">Sivumäärä</string>
+    <string name="property_current_page">Nykyinen sivu</string>
+</resources>

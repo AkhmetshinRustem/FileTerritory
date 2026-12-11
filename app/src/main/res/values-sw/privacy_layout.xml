@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Mfumo</string>
+    <string name="privacy_session">Kipindi cha sasa</string>
+    <string name="privacy_enabled">Imewashwa</string>
+    <string name="privacy_disabled">Imezimwa</string>
+    <string name="privacy_app_settings">Mipangilio ya programu za Android</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">개인정보 점검</string>
+    <string name="privacy_audit_scope">앱 데이터 상태입니다. 메모리 내용은 검사하지 않습니다.</string>
+    <string name="privacy_memory">사용 중인 Java 힙</string>
+    <string name="audit_clipboard">복사 목록</string>
+    <string name="audit_listing">현재 폴더 목록</string>
+    <string name="audit_tabs">열린 탭</string>
+    <string name="privacy_thumbnails">RAM의 미리보기</string>
+    <string name="audit_remotes">네트워크 세션</string>
+    <string name="audit_containers">마운트된 컨테이너</string>
+    <string name="audit_grants">저장된 파일 권한</string>
+    <string name="privacy_cache">임시 파일</string>
+    <string name="privacy_private_files">비공개 앱 파일</string>
+    <string name="privacy_system">다른 앱의 의심스러운 활동</string>
+    <string name="privacy_system_scope">Android는 설정을 표시하고 다른 앱의 기록은 표시하지 않습니다. 이 신호는 감시의 증거가 아닙니다.</string>
+    <string name="privacy_accessibility">활성 접근성 서비스</string>
+    <string name="privacy_adb">USB 디버깅</string>
+</resources>

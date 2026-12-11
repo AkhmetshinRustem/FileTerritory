@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Mått</string>
+    <string name="property_duration">Längd</string>
+    <string name="property_title">Titel</string>
+    <string name="property_artist">Artist</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Författare</string>
+    <string name="property_preview_length">Tecken i förhandsvisningen</string>
+    <string name="property_page_count">Antal sidor</string>
+    <string name="property_current_page">Aktuell sida</string>
+</resources>

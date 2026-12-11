@@ -71,7 +71,7 @@ final class SearchDialogs {
                 query.setHint(checked ? R.string.search_recursive : R.string.search_recursive_hint));
         var scroll = new android.widget.ScrollView(activity);
         scroll.addView(form);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.search_recursive)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(activity).setTitle(R.string.search_recursive)
                 .setView(scroll)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.search_recursive, null).create();
         secure(dialog);
@@ -99,7 +99,7 @@ final class SearchDialogs {
             Consumer<FolderSearch.Match<T>> selected) {
         String title = activity.getString(R.string.search_found, result.matches().size());
         if (result.limited() || result.inaccessible() > 0) title += " · " + activity.getString(R.string.search_partial);
-        var builder = new AlertDialog.Builder(activity).setTitle(title).setNegativeButton(R.string.close, null);
+        var builder = new CaptureProtection.DialogBuilder(activity).setTitle(title).setNegativeButton(R.string.close, null);
         if (result.matches().isEmpty()) builder.setMessage(R.string.no_matches);
         else {
             var palette = Appearance.palette(activity);
@@ -133,7 +133,6 @@ final class SearchDialogs {
     }
 
     private static void secure(AlertDialog dialog) {
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
     }
 

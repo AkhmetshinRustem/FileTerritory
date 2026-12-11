@@ -11,7 +11,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public final class MediaViewerActivity extends Activity {
-    record ImageFile(Uri uri, String name, long size) {}
+    record ImageFile(Uri uri, String name, long size, long modified) {}
     private record PendingGallery(Uri selected, List<ImageFile> files) {}
     private static PendingGallery pendingGallery;
     private ImageGallery photos;
@@ -20,7 +20,7 @@ public final class MediaViewerActivity extends Activity {
     static void openGallery(Activity activity, ImageFile current, List<ImageFile> files, String mime) {
         pendingGallery = new PendingGallery(current.uri(), List.copyOf(files));
         Intent intent = new Intent(activity, MediaViewerActivity.class).setDataAndType(current.uri(), mime)
-                .putExtra("name", current.name()).putExtra("size", current.size());
+                .putExtra("name", current.name()).putExtra("size", current.size()).putExtra("modified", current.modified());
         try {
             activity.startActivity(intent);
         } catch (RuntimeException failure) {
@@ -35,7 +35,6 @@ public final class MediaViewerActivity extends Activity {
         String mime = getIntent().getType();
         if (uri == null || mime == null) { finish(); return; }
         String name = getIntent().getStringExtra("name");
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         if (mime.startsWith("image/")) {
             PendingGallery request = pendingGallery;
             pendingGallery = null;
@@ -44,11 +43,12 @@ public final class MediaViewerActivity extends Activity {
             int index = -1;
             for (ImageFile file : files) {
                 if (uri.equals(file.uri())) index = items.size();
-                items.add(new ImageGallery.Photo(file.name(), file.size(), () -> load(file.uri())));
+                items.add(new ImageGallery.Photo(file.name(), file.size(), file.modified(), () -> load(file.uri())));
             }
             if (index < 0) {
                 index = items.size();
-                items.add(new ImageGallery.Photo(name, getIntent().getLongExtra("size", -1), () -> load(uri)));
+                items.add(new ImageGallery.Photo(name, getIntent().getLongExtra("size", -1),
+                        getIntent().getLongExtra("modified", -1), () -> load(uri)));
             }
             photos = new ImageGallery(this, getWindow(), items, index, this::finish);
             setContentView(photos.stage);
@@ -62,15 +62,17 @@ public final class MediaViewerActivity extends Activity {
 
     private ImageGallery.Decoded load(Uri uri) throws java.io.IOException {
         int[] dimensions = new int[2];
+        String[] mime = new String[1];
         var drawable = ImageDecoder.decodeDrawable(ImageDecoder.createSource(getContentResolver(), uri),
                 (decoder, info, source) -> {
                     dimensions[0] = info.getSize().getWidth();
                     dimensions[1] = info.getSize().getHeight();
+                    mime[0] = info.getMimeType();
                     int edge = Math.max(dimensions[0], dimensions[1]);
                     if (edge > 2560) decoder.setTargetSampleSize(1 + (edge - 1) / 2560);
                     decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 });
-        return new ImageGallery.Decoded(drawable, dimensions[0], dimensions[1]);
+        return new ImageGallery.Decoded(drawable, dimensions[0], dimensions[1], mime[0]);
     }
 
     @Override public void onConfigurationChanged(Configuration configuration) {

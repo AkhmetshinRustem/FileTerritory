@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Hệ thống</string>
+    <string name="privacy_session">Phiên hiện tại</string>
+    <string name="privacy_enabled">Đã bật</string>
+    <string name="privacy_disabled">Đã tắt</string>
+    <string name="privacy_app_settings">Cài đặt ứng dụng Android</string>
+</resources>

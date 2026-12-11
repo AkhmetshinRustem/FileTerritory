@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Скриншоттарға тыйым салу</string>
+    <string name="disk_duplicates">Қайталанатын файлдар</string>
+    <string name="disk_compare">Сканерлеулерді салыстыру</string>
+</resources>

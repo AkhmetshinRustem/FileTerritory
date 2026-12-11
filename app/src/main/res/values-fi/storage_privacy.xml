@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Estä kuvakaappaukset</string>
+    <string name="disk_duplicates">Kaksoiskappaleet</string>
+    <string name="disk_compare">Vertaa tarkistuksia</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">حجم فایل‌های انتخاب‌شده: %1$s</string>
+    <string name="privacy_grant_consequence">مجوز لغو شود؟ Android ممکن است دوباره دسترسی بخواهد.</string>
+    <string name="privacy_profile_consequence">نمایه و اطلاعات اتصال ذخیره‌شده حذف شوند؟</string>
+</resources>

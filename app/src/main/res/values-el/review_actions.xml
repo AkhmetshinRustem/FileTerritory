@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Μέγεθος επιλογής: %1$s</string>
+    <string name="privacy_grant_consequence">Ανάκληση άδειας; Το Android μπορεί να ζητήσει ξανά πρόσβαση.</string>
+    <string name="privacy_profile_consequence">Διαγραφή προφίλ και αποθηκευμένων στοιχείων σύνδεσης;</string>
+</resources>

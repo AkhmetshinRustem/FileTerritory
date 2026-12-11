@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">System</string>
+    <string name="privacy_session">Kasalukuyang sesyon</string>
+    <string name="privacy_enabled">Naka-on</string>
+    <string name="privacy_disabled">Naka-off</string>
+    <string name="privacy_app_settings">Mga setting ng app sa Android</string>
+</resources>

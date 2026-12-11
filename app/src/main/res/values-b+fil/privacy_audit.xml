@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Pagsusuri sa privacy</string>
+    <string name="privacy_audit_scope">Kasalukuyang data ng app. Hindi sinisiyasat ang nilalaman ng memory.</string>
+    <string name="privacy_memory">Ginamit na Java heap</string>
+    <string name="audit_clipboard">Listahan ng kopya</string>
+    <string name="audit_listing">Listahan ng kasalukuyang folder</string>
+    <string name="audit_tabs">Mga bukas na tab</string>
+    <string name="privacy_thumbnails">Mga thumbnail sa RAM</string>
+    <string name="audit_remotes">Mga sesyon ng network</string>
+    <string name="audit_containers">Mga naka-mount na container</string>
+    <string name="audit_grants">Mga naka-save na pahintulot sa file</string>
+    <string name="privacy_cache">Pansamantalang file</string>
+    <string name="privacy_private_files">Mga pribadong file</string>
+    <string name="privacy_system">Kahina-hinalang aktibidad ng ibang app</string>
+    <string name="privacy_system_scope">Mga setting ang ipinapakita ng Android, hindi kasaysayan ng ibang app. Hindi ito patunay ng pagsubaybay.</string>
+    <string name="privacy_accessibility">Mga aktibong serbisyo sa accessibility</string>
+    <string name="privacy_adb">USB debugging</string>
+</resources>

@@ -43,6 +43,17 @@ final class BrowserTabs extends HorizontalScrollView {
         render();
     }
 
+    List<String> folders() { return List.copyOf(folders); }
+    int selectedFolder() { return selected; }
+
+    void restore(List<String> saved, int index) {
+        if (saved.isEmpty() || saved.size() > LIMIT || index < 0 || index >= saved.size()) return;
+        folders.clear();
+        folders.addAll(saved);
+        selected = index;
+        render();
+    }
+
     void navigationFailed() {
         if (previousFolders == null) return;
         folders.clear();
@@ -111,7 +122,7 @@ final class BrowserTabs extends HorizontalScrollView {
 
     private void confirmClose(int index, String name) {
         if (!canNavigate.getAsBoolean()) return;
-        new AlertDialog.Builder(getContext()).setTitle(name).setNegativeButton(R.string.cancel, null)
+        new CaptureProtection.DialogBuilder(getContext()).setTitle(name).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.close_tab, (dialog, which) -> close(index)).show();
     }
 

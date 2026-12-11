@@ -58,7 +58,7 @@ final class ConversionProgress {
         var container = new android.widget.FrameLayout(activity);
         container.setPadding(padding, 0, padding, 0);
         container.addView(card);
-        var builder = new AlertDialog.Builder(activity).setTitle(title).setView(container).setCancelable(false);
+        var builder = new CaptureProtection.DialogBuilder(activity).setTitle(title).setView(container).setCancelable(false);
         if (stopped != null) builder.setNegativeButton(R.string.cancel, null);
         dialog = builder.show();
         if (stopped != null) dialog.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener(view -> {

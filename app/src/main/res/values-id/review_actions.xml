@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Ukuran berkas terpilih: %1$s</string>
+    <string name="privacy_grant_consequence">Cabut izin ini? Android mungkin meminta akses lagi.</string>
+    <string name="privacy_profile_consequence">Hapus profil dan informasi sambungan yang tersimpan?</string>
+</resources>

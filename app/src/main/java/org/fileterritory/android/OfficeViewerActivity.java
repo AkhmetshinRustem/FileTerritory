@@ -14,6 +14,8 @@ import java.util.concurrent.Executors;
 
 public final class OfficeViewerActivity extends Activity {
     private final java.util.concurrent.ExecutorService worker = Executors.newSingleThreadExecutor();
+    private OfficeText.Preview preview;
+    private int previewCharacters;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -36,6 +38,13 @@ public final class OfficeViewerActivity extends Activity {
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setAccessibilityHeading(true);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        toolbar.addView(UiControls.icon(this, "info", R.string.properties, palette.foreground(), Color.TRANSPARENT,
+                () -> ItemProperties.showFile(this, source, name, info -> {
+                    if (preview == null) return;
+                    info.addIfPresent(R.string.property_title, preview.title());
+                    info.addIfPresent(R.string.property_author, preview.author());
+                    info.add(R.string.property_preview_length, java.text.NumberFormat.getIntegerInstance().format(previewCharacters));
+                })));
         toolbar.addView(UiControls.icon(this, "convert", R.string.convert_action, palette.foreground(), Color.TRANSPARENT, () ->
                 startActivity(new Intent(this, ConverterActivity.class).setData(source).putExtra("name", name))));
         root.addView(toolbar);
@@ -64,14 +73,20 @@ public final class OfficeViewerActivity extends Activity {
         root.requestApplyInsets();
 
         worker.execute(() -> {
-            String extracted = null;
+            OfficeText.Preview extracted = null;
+            int characters = 0;
             try (var input = getContentResolver().openInputStream(source)) {
                 if (input == null) throw new IOException("Missing document");
-                extracted = OfficeText.read(input, FileTypes.extension(name));
+                extracted = OfficeText.preview(input, FileTypes.extension(name));
+                characters = extracted.text().codePointCount(0, extracted.text().length());
             } catch (IOException | RuntimeException | LinkageError ignored) {}
-            String content = extracted;
+            OfficeText.Preview result = extracted;
+            int count = characters;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
+                preview = result;
+                previewCharacters = count;
+                String content = result == null ? null : result.text();
                 body.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_NONE);
                 if (content == null) body.setText(R.string.office_error);
                 else if (content.isBlank()) body.setText(R.string.office_empty);

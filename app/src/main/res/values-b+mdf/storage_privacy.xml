@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Мясемс экрань кочкамот</string>
+    <string name="disk_duplicates">Икавфт файлхне</string>
+    <string name="disk_compare">Мярьгемс сканхне</string>
+</resources>

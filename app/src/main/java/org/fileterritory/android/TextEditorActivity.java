@@ -50,7 +50,6 @@ public final class TextEditorActivity extends Activity {
         uri = getIntent().getData();
         if (uri == null) { finish(); return; }
         container = ContainerDocumentProvider.isContainer(uri);
-        if (container) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         String name = getIntent().getStringExtra("name");
         detected = CodeSyntax.forFile(name);
         palette = Appearance.palette(this);
@@ -82,7 +81,16 @@ public final class TextEditorActivity extends Activity {
         syntax = UiControls.icon(this, "</>", R.string.editor_syntax, ink, Color.TRANSPARENT, this::chooseSyntax);
         toolbar.addView(syntax);
         toolbar.addView(UiControls.icon(this, "Aa", R.string.editor_encoding, ink, Color.TRANSPARENT, this::chooseEncoding));
-        save = UiControls.icon(this, "save", container ? R.string.container_export : R.string.save,
+        toolbar.addView(UiControls.icon(this, "info", R.string.properties, ink, Color.TRANSPARENT,
+                () -> ItemProperties.showFile(this, uri, name, info -> {
+                    if (loaded) {
+                        info.add(R.string.editor_encoding, encoding.label());
+                        info.add(R.string.property_preview_length,
+                                java.text.NumberFormat.getIntegerInstance().format(Character.codePointCount(editor.getText(), 0, editor.length())));
+                    }
+                })));
+        save = UiControls.icon(this, "save",
+                container && !ContainerDocumentProvider.canReplace(uri) ? R.string.container_export : R.string.save,
                 ink, Color.TRANSPARENT, this::confirmSave);
         save.setEnabled(false);
         toolbar.addView(save);
@@ -144,7 +152,7 @@ public final class TextEditorActivity extends Activity {
         String[] labels = new String[modes.length + 1];
         labels[0] = getString(R.string.view_auto);
         for (int i = 0; i < modes.length; i++) labels[i + 1] = syntaxName(modes[i]);
-        new AlertDialog.Builder(this).setTitle(R.string.editor_syntax)
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.editor_syntax)
                 .setSingleChoiceItems(labels, override == null ? 0 : override.ordinal() + 1, (dialog, selected) -> {
                     override = selected == 0 ? null : modes[selected - 1];
                     dialog.dismiss();
@@ -156,9 +164,9 @@ public final class TextEditorActivity extends Activity {
         if (busy) return;
         TextEncoding[] encodings = TextEncoding.values();
         String[] labels = java.util.Arrays.stream(encodings).map(TextEncoding::label).toArray(String[]::new);
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.editor_encoding), labels, (dialog, index) -> {
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.editor_encoding), labels, (dialog, index) -> {
             if (!dirty) load(encodings[index]);
-            else new AlertDialog.Builder(this).setMessage(R.string.discard_changes).setNegativeButton(R.string.cancel, null)
+            else new CaptureProtection.DialogBuilder(this).setMessage(R.string.discard_changes).setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.discard, (confirm, action) -> load(encodings[index])).show();
         }).setNegativeButton(R.string.cancel, null).show();
     }
@@ -280,7 +288,7 @@ public final class TextEditorActivity extends Activity {
                     busy = false;
                     editor.setEnabled(loaded);
                     save.setEnabled(dirty && loaded);
-                    new AlertDialog.Builder(this).setMessage(R.string.text_load_error)
+                    new CaptureProtection.DialogBuilder(this).setMessage(R.string.text_load_error)
                             .setNeutralButton(R.string.editor_encoding, (dialog, which) -> chooseEncoding())
                             .setPositiveButton(R.string.ok, (dialog, which) -> { if (!loaded) finish(); }).show();
                 });
@@ -290,15 +298,21 @@ public final class TextEditorActivity extends Activity {
 
     private void confirmSave() {
         if (!loaded || busy || !dirty) return;
-        if (container) {
-            startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(android.content.Intent.CATEGORY_OPENABLE)
-                    .setType(FileTypes.mime(getIntent().getStringExtra("name"), null))
-                    .putExtra(android.content.Intent.EXTRA_TITLE, getIntent().getStringExtra("name")), SAVE_COPY);
+        if (container && !ContainerDocumentProvider.canReplace(uri)) {
+            saveCopy();
             return;
         }
-        new AlertDialog.Builder(this).setMessage(R.string.save_warning).setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.save, (dialog, which) -> write(null)).show();
+        var dialog = new CaptureProtection.DialogBuilder(this).setMessage(R.string.save_warning).setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.save, (notice, which) -> write(null));
+        if (container) dialog.setNeutralButton(R.string.container_export, (notice, which) -> saveCopy());
+        dialog.show();
+    }
+
+    private void saveCopy() {
+        startActivityForResult(new android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                .setType(FileTypes.mime(getIntent().getStringExtra("name"), null))
+                .putExtra(android.content.Intent.EXTRA_TITLE, getIntent().getStringExtra("name")), SAVE_COPY);
     }
 
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
@@ -311,12 +325,17 @@ public final class TextEditorActivity extends Activity {
         byte[] bytes;
         try { bytes = encoding.encode(editor.getText().toString()); }
         catch (java.nio.charset.CharacterCodingException unsupported) {
-            new AlertDialog.Builder(this).setMessage(R.string.editor_unmappable).setPositiveButton(R.string.ok, null).show();
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.editor_unmappable).setPositiveButton(R.string.ok, null).show();
             return;
         }
         if (bytes.length > LIMIT) {
             Arrays.fill(bytes, (byte) 0);
-            new AlertDialog.Builder(this).setMessage(R.string.text_size_error).setPositiveButton(R.string.ok, null).show();
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.text_size_error).setPositiveButton(R.string.ok, null).show();
+            return;
+        }
+        if (container && copy == null && !ContainerDocumentProvider.acceptsSize(uri, bytes.length)) {
+            Arrays.fill(bytes, (byte) 0);
+            saveCopy();
             return;
         }
         busy = true;
@@ -326,24 +345,31 @@ public final class TextEditorActivity extends Activity {
             byte[] updated = null;
             int message = R.string.text_save_error;
             try {
-                boolean unchanged = true;
-                if (copy == null) {
-                    byte[] previous = read();
-                    try { unchanged = Arrays.equals(originalHash, hash(previous)); }
-                    finally { Arrays.fill(previous, (byte) 0); }
-                }
-                if (unchanged) {
-                    Uri target = copy == null ? uri : copy;
-                    if (RemoteDocumentsProvider.isRemote(target)) {
-                        RemoteDocumentsProvider.write(target, new java.io.ByteArrayInputStream(bytes),
-                                () -> Thread.currentThread().isInterrupted(), ignored -> {});
-                    } else try (var output = getContentResolver().openOutputStream(target, "wt")) {
-                        if (output == null) throw new IOException("Missing document");
-                        output.write(bytes);
+                if (container && copy == null) {
+                    if (ContainerDocumentProvider.replace(uri, bytes, originalHash)) {
+                        updated = hash(bytes);
+                        message = R.string.saved_text;
+                    } else message = R.string.text_changed;
+                } else {
+                    boolean unchanged = true;
+                    if (copy == null) {
+                        byte[] previous = read();
+                        try { unchanged = Arrays.equals(originalHash, hash(previous)); }
+                        finally { Arrays.fill(previous, (byte) 0); }
                     }
-                    updated = hash(bytes);
-                    message = R.string.saved_text;
-                } else message = R.string.text_changed;
+                    if (unchanged) {
+                        Uri target = copy == null ? uri : copy;
+                        if (RemoteDocumentsProvider.isRemote(target)) {
+                            RemoteDocumentsProvider.write(target, new java.io.ByteArrayInputStream(bytes),
+                                    () -> Thread.currentThread().isInterrupted(), ignored -> {});
+                        } else try (var output = getContentResolver().openOutputStream(target, "wt")) {
+                            if (output == null) throw new IOException("Missing document");
+                            output.write(bytes);
+                        }
+                        updated = hash(bytes);
+                        message = R.string.saved_text;
+                    } else message = R.string.text_changed;
+                }
             } catch (Exception failure) {
                 // Preserve the editor contents so the user can recover them.
             } finally { Arrays.fill(bytes, (byte) 0); }
@@ -357,7 +383,7 @@ public final class TextEditorActivity extends Activity {
                     originalHash = digest;
                     dirty = false;
                     Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
-                } else new AlertDialog.Builder(this).setMessage(result).setPositiveButton(R.string.ok, null).show();
+                } else new CaptureProtection.DialogBuilder(this).setMessage(result).setPositiveButton(R.string.ok, null).show();
                 save.setEnabled(dirty);
             });
         });
@@ -365,7 +391,7 @@ public final class TextEditorActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (busy) return;
-        if (dirty) new AlertDialog.Builder(this).setMessage(R.string.discard_changes).setNegativeButton(R.string.cancel, null)
+        if (dirty) new CaptureProtection.DialogBuilder(this).setMessage(R.string.discard_changes).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.discard, (dialog, which) -> finish()).show();
         else super.onBackPressed();
     }

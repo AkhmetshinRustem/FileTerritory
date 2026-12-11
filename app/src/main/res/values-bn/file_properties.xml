@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">মাত্রা</string>
+    <string name="property_duration">সময়কাল</string>
+    <string name="property_title">শিরোনাম</string>
+    <string name="property_artist">শিল্পী</string>
+    <string name="property_album">অ্যালবাম</string>
+    <string name="property_author">লেখক</string>
+    <string name="property_preview_length">পূর্বরূপে অক্ষরের সংখ্যা</string>
+    <string name="property_page_count">পৃষ্ঠা সংখ্যা</string>
+    <string name="property_current_page">বর্তমান পৃষ্ঠা</string>
+</resources>

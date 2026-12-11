@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Kích thước</string>
+    <string name="property_duration">Thời lượng</string>
+    <string name="property_title">Tiêu đề</string>
+    <string name="property_artist">Nghệ sĩ</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Tác giả</string>
+    <string name="property_preview_length">Số ký tự trong bản xem trước</string>
+    <string name="property_page_count">Số trang</string>
+    <string name="property_current_page">Trang hiện tại</string>
+</resources>

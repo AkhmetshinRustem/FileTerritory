@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Datenschutzprüfung</string>
+    <string name="privacy_audit_scope">Stand der App-Daten. Der Speicherinhalt wird nicht durchsucht.</string>
+    <string name="privacy_memory">Belegter Java-Heap</string>
+    <string name="audit_clipboard">Kopierliste</string>
+    <string name="audit_listing">Aktuelle Dateiliste</string>
+    <string name="audit_tabs">Offene Tabs</string>
+    <string name="privacy_thumbnails">Vorschaubilder im RAM</string>
+    <string name="audit_remotes">Netzwerksitzungen</string>
+    <string name="audit_containers">Eingebundene Container</string>
+    <string name="audit_grants">Gespeicherte Dateifreigaben</string>
+    <string name="privacy_cache">Temporäre Dateien</string>
+    <string name="privacy_private_files">Private App-Dateien</string>
+    <string name="privacy_system">Verdächtige Aktivitäten anderer Apps</string>
+    <string name="privacy_system_scope">Android zeigt Einstellungen, keinen Aktivitätsverlauf anderer Apps. Das sind keine Beweise für Überwachung.</string>
+    <string name="privacy_accessibility">Aktive Bedienungshilfen</string>
+    <string name="privacy_adb">USB-Debugging</string>
+</resources>

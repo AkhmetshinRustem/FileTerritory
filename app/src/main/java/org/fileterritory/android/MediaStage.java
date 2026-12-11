@@ -60,7 +60,7 @@ final class MediaStage extends LinearLayout {
         Dialog dialog = new Dialog(activity, android.R.style.Theme_Material_NoActionBar);
         Window window = dialog.getWindow();
         window.setBackgroundDrawable(new ColorDrawable(Color.BLACK));
-        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+        CaptureProtection.apply(window);
         return dialog;
     }
 

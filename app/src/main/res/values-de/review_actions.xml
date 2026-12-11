@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Größe der Auswahl: %1$s</string>
+    <string name="privacy_grant_consequence">Berechtigung widerrufen? Android kann erneut um Zugriff bitten.</string>
+    <string name="privacy_profile_consequence">Dieses Profil und seine gespeicherten Verbindungsdaten löschen?</string>
+</resources>

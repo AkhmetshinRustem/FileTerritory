@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">தனியுரிமை ஆய்வு</string>
+    <string name="privacy_audit_scope">செயலித் தரவின் நிலை. நினைவக உள்ளடக்கம் ஆய்வு செய்யப்படாது.</string>
+    <string name="privacy_memory">பயன்படுத்திய Java ஹீப்</string>
+    <string name="audit_clipboard">நகல் பட்டியல்</string>
+    <string name="audit_listing">தற்போதைய கோப்புறைப் பட்டியல்</string>
+    <string name="audit_tabs">திறந்த தாவல்கள்</string>
+    <string name="privacy_thumbnails">RAM சிறுபடங்கள்</string>
+    <string name="audit_remotes">பிணைய அமர்வுகள்</string>
+    <string name="audit_containers">இணைக்கப்பட்ட கொள்கலன்கள்</string>
+    <string name="audit_grants">சேமித்த கோப்பு அனுமதிகள்</string>
+    <string name="privacy_cache">தற்காலிகக் கோப்புகள்</string>
+    <string name="privacy_private_files">தனிப்பட்ட கோப்புகள்</string>
+    <string name="privacy_system">பிற செயலிகளின் சந்தேகத்திற்குரிய செயல்பாடு</string>
+    <string name="privacy_system_scope">Android அமைப்புகளைக் காட்டுகிறது, பிற செயலிகளின் வரலாற்றை அல்ல. இவை கண்காணிப்புக்கான ஆதாரம் அல்ல.</string>
+    <string name="privacy_accessibility">இயக்கப்பட்ட அணுகல்தன்மைச் சேவைகள்</string>
+    <string name="privacy_adb">USB பிழைத்திருத்தம்</string>
+</resources>

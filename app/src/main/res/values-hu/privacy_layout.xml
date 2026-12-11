@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Rendszer</string>
+    <string name="privacy_session">Aktuális munkamenet</string>
+    <string name="privacy_enabled">Bekapcsolva</string>
+    <string name="privacy_disabled">Kikapcsolva</string>
+    <string name="privacy_app_settings">Android-alkalmazásbeállítások</string>
+</resources>

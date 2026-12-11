@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Dimensione selezionata: %1$s</string>
+    <string name="privacy_grant_consequence">Revocare questo permesso? Android potrebbe richiederlo di nuovo.</string>
+    <string name="privacy_profile_consequence">Eliminare questo profilo e i dati di connessione salvati?</string>
+</resources>

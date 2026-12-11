@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Audit privasi</string>
+    <string name="privacy_audit_scope">Keadaan data aplikasi. Kandungan memori tidak diperiksa.</string>
+    <string name="privacy_memory">Heap Java digunakan</string>
+    <string name="audit_clipboard">Senarai salinan</string>
+    <string name="audit_listing">Senarai folder semasa</string>
+    <string name="audit_tabs">Tab terbuka</string>
+    <string name="privacy_thumbnails">Lakaran kenit dalam RAM</string>
+    <string name="audit_remotes">Sesi rangkaian</string>
+    <string name="audit_containers">Bekas dilekapkan</string>
+    <string name="audit_grants">Kebenaran fail disimpan</string>
+    <string name="privacy_cache">Fail sementara</string>
+    <string name="privacy_private_files">Fail peribadi</string>
+    <string name="privacy_system">Aktiviti mencurigakan aplikasi lain</string>
+    <string name="privacy_system_scope">Android memaparkan tetapan, bukan sejarah aplikasi lain. Isyarat ini bukan bukti pemantauan.</string>
+    <string name="privacy_accessibility">Perkhidmatan kebolehcapaian aktif</string>
+    <string name="privacy_adb">Penyahpepijatan USB</string>
+</resources>

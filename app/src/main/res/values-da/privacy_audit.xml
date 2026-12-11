@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Privatlivstjek</string>
+    <string name="privacy_audit_scope">Status for appdata. Hukommelsens indhold undersøges ikke.</string>
+    <string name="privacy_memory">Brugt Java-heap</string>
+    <string name="audit_clipboard">Kopiliste</string>
+    <string name="audit_listing">Aktuel mappeliste</string>
+    <string name="audit_tabs">Åbne faner</string>
+    <string name="privacy_thumbnails">Miniaturer i RAM</string>
+    <string name="audit_remotes">Netværkssessioner</string>
+    <string name="audit_containers">Monterede beholdere</string>
+    <string name="audit_grants">Gemte filtilladelser</string>
+    <string name="privacy_cache">Midlertidige filer</string>
+    <string name="privacy_private_files">Private filer</string>
+    <string name="privacy_system">Mistænkelig aktivitet i andre apps</string>
+    <string name="privacy_system_scope">Android viser indstillinger, ikke andre apps historik. Det beviser ikke overvågning.</string>
+    <string name="privacy_accessibility">Aktive tilgængelighedstjenester</string>
+    <string name="privacy_adb">USB-fejlfinding</string>
+</resources>

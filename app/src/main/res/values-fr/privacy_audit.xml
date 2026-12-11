@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Audit de confidentialité</string>
+    <string name="privacy_audit_scope">État des données de l’application. Le contenu de la mémoire n’est pas inspecté.</string>
+    <string name="privacy_memory">Tas Java utilisé</string>
+    <string name="audit_clipboard">Liste de copie</string>
+    <string name="audit_listing">Liste du dossier actuel</string>
+    <string name="audit_tabs">Onglets ouverts</string>
+    <string name="privacy_thumbnails">Miniatures en mémoire</string>
+    <string name="audit_remotes">Sessions réseau</string>
+    <string name="audit_containers">Conteneurs montés</string>
+    <string name="audit_grants">Autorisations de fichiers conservées</string>
+    <string name="privacy_cache">Fichiers temporaires</string>
+    <string name="privacy_private_files">Fichiers privés</string>
+    <string name="privacy_system">Activité suspecte des autres applications</string>
+    <string name="privacy_system_scope">Android expose des réglages, pas un historique des autres applications. Ces signaux ne prouvent pas une surveillance.</string>
+    <string name="privacy_accessibility">Services d’accessibilité actifs</string>
+    <string name="privacy_adb">Débogage USB</string>
+</resources>

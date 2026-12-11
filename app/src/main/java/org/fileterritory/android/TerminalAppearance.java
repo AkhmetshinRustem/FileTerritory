@@ -36,7 +36,7 @@ final class TerminalAppearance {
         int padding = UiControls.dp(owner, 20);
         box.setPadding(padding, 0, padding, 0);
         box.addView(field);
-        var dialog = new AlertDialog.Builder(owner).setTitle(background ? R.string.ssh_background : R.string.ssh_foreground)
+        var dialog = new CaptureProtection.DialogBuilder(owner).setTitle(background ? R.string.ssh_background : R.string.ssh_foreground)
                 .setView(box).setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.save, null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             String text = field.getText().toString().trim();
@@ -50,7 +50,7 @@ final class TerminalAppearance {
 
     static void chooseFont(Activity owner, Runnable updated) {
         String[] labels = java.util.Arrays.stream(FONT_LABELS).mapToObj(owner::getString).toArray(String[]::new);
-        new AlertDialog.Builder(owner).setTitle(R.string.ssh_font).setSingleChoiceItems(labels, font(owner), (dialog, item) -> {
+        new CaptureProtection.DialogBuilder(owner).setTitle(R.string.ssh_font).setSingleChoiceItems(labels, font(owner), (dialog, item) -> {
             Appearance.settings(owner).edit().putInt(FONT, item).apply();
             dialog.dismiss();
             updated.run();
@@ -60,7 +60,7 @@ final class TerminalAppearance {
     static void chooseSize(Activity owner, Runnable updated) {
         var labels = java.util.Arrays.stream(SIZES).mapToObj(value -> owner.getString(R.string.ssh_font_sp, value)).toArray(String[]::new);
         int position = java.util.Arrays.binarySearch(SIZES, size(owner));
-        new AlertDialog.Builder(owner).setTitle(R.string.ssh_font_size).setSingleChoiceItems(labels, position, (dialog, item) -> {
+        new CaptureProtection.DialogBuilder(owner).setTitle(R.string.ssh_font_size).setSingleChoiceItems(labels, position, (dialog, item) -> {
             Appearance.settings(owner).edit().putInt(SIZE, SIZES[item]).apply();
             dialog.dismiss();
             updated.run();

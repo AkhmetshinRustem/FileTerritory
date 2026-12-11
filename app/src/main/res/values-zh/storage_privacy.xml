@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">禁止截屏</string>
+    <string name="disk_duplicates">重复文件</string>
+    <string name="disk_compare">比较扫描结果</string>
+</resources>

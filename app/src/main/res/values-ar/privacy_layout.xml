@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">النظام</string>
+    <string name="privacy_session">الجلسة الحالية</string>
+    <string name="privacy_enabled">مفعّل</string>
+    <string name="privacy_disabled">متوقف</string>
+    <string name="privacy_app_settings">إعدادات تطبيقات Android</string>
+</resources>

@@ -10,7 +10,6 @@ import android.text.format.Formatter;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowManager;
-import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.FrameLayout;
@@ -59,11 +58,12 @@ public final class FtpsActivity extends Activity {
     private boolean busy, connected;
     private FtpsClient.Mode mode = FtpsClient.Mode.EXPLICIT_TLS;
     private int sort;
+    private int filter;
+    private Button filterButton;
     private boolean reverse;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         palette = Appearance.palette(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -97,27 +97,39 @@ public final class FtpsActivity extends Activity {
                 | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         form.addView(server);
         form.addView(port);
-        android.widget.Spinner transport = new android.widget.Spinner(this);
+        int[] protocols = {R.string.ftp_explicit, R.string.ftps_implicit, R.string.ftp_plain};
+        int[] selectedMode = {mode.ordinal()};
+        Button transport = ConnectionForm.button(this, palette, protocols[selectedMode[0]], false, () -> {});
         transport.setContentDescription(getString(R.string.ftp_mode));
-        String[] protocols = {getString(R.string.ftp_explicit), getString(R.string.ftps_implicit),
-                getString(R.string.ftp_plain)};
-        transport.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, protocols));
-        transport.setSelection(mode.ordinal());
-        transport.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) {
+        transport.setStateDescription(getString(protocols[selectedMode[0]]));
+        transport.setOnClickListener(view -> {
+            if (busy) return;
+            FileViewOptions.choose(this, palette, true, R.string.ftp_mode, protocols, selectedMode[0], position -> {
+                if (position == selectedMode[0]) return;
+                selectedMode[0] = position;
+                transport.setText(protocols[position]);
+                transport.setStateDescription(getString(protocols[position]));
                 String current = port.getText().toString();
                 if (position == 1 && current.equals("21")) port.setText("990");
                 else if (position != 1 && current.equals("990")) port.setText("21");
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+            });
         });
-        form.addView(transport);
+        var profiles = new ConnectionForm(this, "ftp", form, palette, worker, () -> busy, saved -> {
+            server.setText(saved.host());
+            port.setText(Integer.toString(saved.port()));
+            username.setText(saved.user());
+            password.setText(saved.password());
+            selectedMode[0] = saved.mode();
+            transport.setText(protocols[saved.mode()]);
+            transport.setStateDescription(getString(protocols[saved.mode()]));
+        });
+        ConnectionForm.add(form, transport);
         form.addView(username);
         form.addView(password);
         status = status();
         if (message != 0) status.setText(message);
         form.addView(status);
-        Button connect = button(R.string.ftps_connect, () -> {
+        Button connect = ConnectionForm.button(this, palette, R.string.ftps_connect, true, () -> {
             if (busy) return;
             String address = server.getText().toString().trim();
             if (address.startsWith("[") && address.endsWith("]")) address = address.substring(1, address.length() - 1);
@@ -140,30 +152,33 @@ public final class FtpsActivity extends Activity {
             host = address;
             initialPort = Integer.toString(number);
             user = username.getText().toString();
-            mode = FtpsClient.Mode.values()[transport.getSelectedItemPosition()];
+            mode = FtpsClient.Mode.values()[selectedMode[0]];
             if (mode == FtpsClient.Mode.PLAIN) {
-                new AlertDialog.Builder(this).setTitle(R.string.ftp_plain).setMessage(R.string.ftp_warning)
+                new CaptureProtection.DialogBuilder(this).setTitle(R.string.ftp_plain).setMessage(R.string.ftp_warning)
                         .setNegativeButton(R.string.cancel, null)
-                        .setPositiveButton(R.string.ftps_connect, (d, which) -> connect(password, number)).show();
+                        .setPositiveButton(R.string.ftps_connect, (d, which) -> connect(password, number, profiles)).show();
             } else {
-                connect(password, number);
+                connect(password, number, profiles);
             }
         });
-        form.addView(connect);
-        form.addView(button(R.string.close, this::finish));
+        ConnectionForm.add(form, connect);
+        ConnectionForm.add(form, ConnectionForm.button(this, palette, R.string.close, false, this::finish));
     }
 
-    private void connect(EditText password, int number) {
+    private void connect(EditText password, int number, ConnectionForm profiles) {
         if (busy) return;
         char[] secret = new char[password.length()];
         password.getText().getChars(0, password.length(), secret, 0);
+        var profile = profiles.snapshot(host, number, user, "", "", mode.ordinal(), secret, "");
         password.getText().clear();
         FtpsClient session = new FtpsClient(host, number, mode);
         client = session;
         run(session, () -> {
             try {
                 session.connect(user, secret);
-                return session.list();
+                var listing = session.list();
+                profiles.save(profile);
+                return listing;
             } finally {
                 Arrays.fill(secret, (char) 0);
             }
@@ -203,8 +218,13 @@ public final class FtpsActivity extends Activity {
         var tools = new LinearLayout(this);
         tools.setGravity(android.view.Gravity.CENTER_VERTICAL);
         tools.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
+        tools.addView(UiControls.icon(this, "⇅", R.string.sort, palette.foreground(), android.graphics.Color.TRANSPARENT,
+                this::chooseSort));
+        filterButton = UiControls.icon(this, "≡", R.string.filter_label, palette.foreground(),
+                android.graphics.Color.TRANSPARENT, this::chooseFilter);
+        tools.addView(filterButton);
         tools.addView(UiControls.icon(this, "▦", R.string.view_mode, palette.foreground(), android.graphics.Color.TRANSPARENT,
-                () -> { if (!busy) files.toggleLayout(); }));
+                () -> { if (!busy) files.chooseLayout(true); }));
         selectAll = UiControls.icon(this, "☑", R.string.select_all, palette.foreground(), android.graphics.Color.TRANSPARENT,
                 () -> { if (!busy) files.toggleAll(); });
         tools.addView(selectAll);
@@ -232,18 +252,25 @@ public final class FtpsActivity extends Activity {
 
     private void applyFilter() {
         visible.clear();
-        visible.addAll(listing);
+        for (var entry : listing) {
+            if (FileViewOptions.matches(filter, entry.directory(), filter >= 2 ? entryMime(entry) : null)) visible.add(entry);
+        }
+        Comparator<FtpsClient.Entry> byName = Comparator.comparing(FtpsClient.Entry::name, String.CASE_INSENSITIVE_ORDER);
         Comparator<FtpsClient.Entry> by = switch (sort) {
             case 1 -> Comparator.comparingLong(FtpsClient.Entry::size);
             case 2 -> Comparator.comparing(FtpsClient.Entry::modified,
                     Comparator.nullsFirst(Comparator.naturalOrder()));
-            default -> Comparator.comparing(FtpsClient.Entry::name, String.CASE_INSENSITIVE_ORDER);
+            case 3 -> Comparator.comparing(entry -> java.util.Objects.toString(entryMime(entry), ""));
+            default -> byName;
         };
         if (reverse) by = by.reversed();
-        visible.sort(Comparator.comparing((FtpsClient.Entry entry) -> !entry.directory()).thenComparing(by));
+        visible.sort(Comparator.comparing((FtpsClient.Entry entry) -> !entry.directory())
+                .thenComparing(entry -> sort == 1 && entry.size() < 0 || sort == 2 && entry.modified() == null)
+                .thenComparing(by).thenComparing(byName));
+        FileViewOptions.filterState(filterButton, filter, palette);
         files.submit(visible);
         status.setText(visible.isEmpty()
-                ? getString(R.string.no_items)
+                ? getString(listing.isEmpty() ? R.string.no_items : R.string.no_matches)
                 : getString(connectionLabel()));
     }
 
@@ -297,10 +324,10 @@ public final class FtpsActivity extends Activity {
         var selected = files.selection();
         if (busy || selected.isEmpty()) return;
         String[] labels = {getString(R.string.delete), getString(R.string.clear_selection)};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(getString(R.string.selection_actions, selected.size())), labels,
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(getString(R.string.selection_actions, selected.size())), labels,
                 (dialog, which) -> {
                     if (which == 1) { files.clearSelection(); return; }
-                    new AlertDialog.Builder(this).setMessage(R.string.ftps_delete_selected).setNegativeButton(R.string.cancel, null)
+                    new CaptureProtection.DialogBuilder(this).setMessage(R.string.ftps_delete_selected).setNegativeButton(R.string.cancel, null)
                             .setPositiveButton(R.string.delete, (confirmation, action) -> {
                                 var session = client;
                                 run(session, () -> {
@@ -319,7 +346,7 @@ public final class FtpsActivity extends Activity {
         FtpsClient session = client;
         if (!connected || busy || session == null) return;
         var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> cancelled.set(true)).create();
         progress.setOnCancelListener(dialog -> cancelled.set(true));
         progress.show();
@@ -419,7 +446,7 @@ public final class FtpsActivity extends Activity {
     private void menu() {
         String[] labels = {getString(R.string.refresh), getString(R.string.sort),
                 getString(R.string.create), getString(R.string.ftps_upload), getString(R.string.close)};
-        UiControls.menu(new AlertDialog.Builder(this), labels, (dialog, which) -> {
+        UiControls.menu(new CaptureProtection.DialogBuilder(this), labels, (dialog, which) -> {
             switch (which) {
                 case 0 -> {
                     FtpsClient session = client;
@@ -434,18 +461,28 @@ public final class FtpsActivity extends Activity {
     }
 
     private void chooseSort() {
-        String[] names = {getString(R.string.sort_name), getString(R.string.sort_size), getString(R.string.sort_date),
-                getString(reverse ? R.string.ascending : R.string.descending)};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.sort), names, (dialog, which) -> {
-            if (which == 3) reverse = !reverse;
-            else sort = which;
+        if (busy) return;
+        FileViewOptions.sort(this, palette, true, FileViewOptions.SORT_FIELDS, sort, reverse, which -> {
+            saveScroll();
+            sort = which / 2;
+            reverse = (which & 1) != 0;
             applyFilter();
-        }).show();
+            restoreScroll();
+        });
+    }
+
+    private void chooseFilter() {
+        if (busy) return;
+        FileViewOptions.filter(this, palette, true, filter, option -> {
+            filter = option;
+            applyFilter();
+            files.list().setSelection(0);
+        });
     }
 
     private void createDirectory() {
         EditText input = field(R.string.folder_name, "", android.text.InputType.TYPE_CLASS_TEXT);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.create).setView(input)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.create).setView(input)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -479,7 +516,7 @@ public final class FtpsActivity extends Activity {
         items.put(R.string.select_action, () -> files.select(entry));
         items.put(R.string.rename, () -> rename(entry));
         items.put(R.string.delete, () -> confirmDelete(entry));
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(entry.name()), items).show();
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(entry.name()), items).show();
     }
 
     private void showProperties(FtpsClient.Entry entry) {
@@ -495,7 +532,7 @@ public final class FtpsActivity extends Activity {
     private void rename(FtpsClient.Entry entry) {
         EditText input = field(R.string.ftps_new_name, entry.name(), android.text.InputType.TYPE_CLASS_TEXT);
         input.setSelectAllOnFocus(true);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.rename).setView(input)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.rename).setView(input)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -516,7 +553,7 @@ public final class FtpsActivity extends Activity {
     }
 
     private void confirmDelete(FtpsClient.Entry entry) {
-        new AlertDialog.Builder(this).setTitle(entry.name())
+        new CaptureProtection.DialogBuilder(this).setTitle(entry.name())
                 .setMessage(entry.directory() ? R.string.ftps_delete_folder_confirm : R.string.delete_confirm)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
@@ -536,7 +573,7 @@ public final class FtpsActivity extends Activity {
                 setListing(result.entries());
             } else {
                 applyFilter();
-                new AlertDialog.Builder(this).setMessage(result.errorMessage()).setPositiveButton(R.string.ok, null).show();
+                new CaptureProtection.DialogBuilder(this).setMessage(result.errorMessage()).setPositiveButton(R.string.ok, null).show();
             }
         }, R.string.ftps_change_unknown);
     }
@@ -552,7 +589,7 @@ public final class FtpsActivity extends Activity {
     }
 
     private void chooseUpload() {
-        new AlertDialog.Builder(this).setTitle(R.string.ftps_upload).setMessage(R.string.ftps_upload_note)
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.ftps_upload).setMessage(R.string.ftps_upload_note)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, (d, which) -> {
                     Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
                     try { startActivityForResult(pick, UPLOAD); }
@@ -614,7 +651,7 @@ public final class FtpsActivity extends Activity {
             }
         }, preview -> {
             status.setText(connectionLabel());
-            AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(entry.name())
+            AlertDialog.Builder dialog = new CaptureProtection.DialogBuilder(this).setTitle(entry.name())
                     .setPositiveButton(R.string.close, null);
             if (preview.image() != null) {
                 var image = new ZoomImageView(this);
@@ -708,6 +745,16 @@ public final class FtpsActivity extends Activity {
     @Override public void onBackPressed() {
         if (connected && !busy && !path.isEmpty()) navigateUp();
         else super.onBackPressed();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (files != null) files.refreshThumbnails();
+    }
+
+    @Override protected void onStop() {
+        if (thumbnails != null) thumbnails.clear();
+        super.onStop();
     }
 
     @Override protected void onDestroy() {

@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Järjestelmä</string>
+    <string name="privacy_session">Nykyinen istunto</string>
+    <string name="privacy_enabled">Käytössä</string>
+    <string name="privacy_disabled">Pois käytöstä</string>
+    <string name="privacy_app_settings">Android-sovellusasetukset</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Dimensi</string>
+    <string name="property_duration">Tempoh</string>
+    <string name="property_title">Tajuk</string>
+    <string name="property_artist">Artis</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Pengarang</string>
+    <string name="property_preview_length">Aksara dalam pratonton</string>
+    <string name="property_page_count">Bilangan halaman</string>
+    <string name="property_current_page">Halaman semasa</string>
+</resources>

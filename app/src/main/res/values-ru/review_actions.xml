@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Размер выбранных файлов: %1$s</string>
+    <string name="privacy_grant_consequence">Отозвать разрешение? Для повторного доступа Android может запросить его заново.</string>
+    <string name="privacy_profile_consequence">Удалить профиль? Сохранённые данные этого подключения будут удалены.</string>
+</resources>

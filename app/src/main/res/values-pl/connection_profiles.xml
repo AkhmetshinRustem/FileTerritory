@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_profiles">Zapisane połączenia</string>
+    <string name="connection_save">Zapisz połączenie</string>
+</resources>

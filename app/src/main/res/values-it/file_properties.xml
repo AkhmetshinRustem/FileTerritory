@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Dimensioni</string>
+    <string name="property_duration">Durata</string>
+    <string name="property_title">Titolo</string>
+    <string name="property_artist">Artista</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Autore</string>
+    <string name="property_preview_length">Caratteri nell’anteprima</string>
+    <string name="property_page_count">Numero di pagine</string>
+    <string name="property_current_page">Pagina corrente</string>
+</resources>

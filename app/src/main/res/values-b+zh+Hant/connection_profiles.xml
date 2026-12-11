@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_profiles">已儲存的連線</string>
+    <string name="connection_save">儲存連線</string>
+</resources>

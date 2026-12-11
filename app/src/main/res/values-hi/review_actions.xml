@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">चुनी गई फ़ाइलों का आकार: %1$s</string>
+    <string name="privacy_grant_consequence">अनुमति हटाएँ? Android फिर से पहुँच माँग सकता है।</string>
+    <string name="privacy_profile_consequence">यह प्रोफ़ाइल और सहेजे गए कनेक्शन विवरण हटाएँ?</string>
+</resources>

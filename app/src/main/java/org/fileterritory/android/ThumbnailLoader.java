@@ -20,6 +20,7 @@ import java.util.concurrent.TimeUnit;
 
 /** Generates thumbnails for the current screen, with an in-memory cache only. */
 final class ThumbnailLoader implements AutoCloseable {
+    int memoryBytes() { return images.size(); }
     private static final int EDGE = 256;
     private static final int STREAM_LIMIT = 12 * 1024 * 1024;
     private record Key(Uri uri, String mime, long modified, long size) {}
@@ -44,6 +45,10 @@ final class ThumbnailLoader implements AutoCloseable {
         view.setTag(null);
         if (mime == null || (!mime.startsWith("image/") && !mime.startsWith("video/"))) return;
         Key key = new Key(uri, mime, modified, size);
+        if (RemoteDocumentsProvider.isRemote(uri)) {
+            bindStream(view, key, mime, size, limit -> RemoteDocumentsProvider.thumbnailBytes(uri, limit));
+            return;
+        }
         bindRequest(view, key, () -> decode(key));
     }
 

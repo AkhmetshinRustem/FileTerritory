@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Systeem</string>
+    <string name="privacy_session">Huidige sessie</string>
+    <string name="privacy_enabled">Ingeschakeld</string>
+    <string name="privacy_disabled">Uitgeschakeld</string>
+    <string name="privacy_app_settings">Android-appinstellingen</string>
+</resources>

@@ -70,7 +70,7 @@ public final class GzipActivity extends Activity {
     }
 
     private void closeScreen() {
-        if (busy) new AlertDialog.Builder(this).setMessage(R.string.gzip_cancel)
+        if (busy) new CaptureProtection.DialogBuilder(this).setMessage(R.string.gzip_cancel)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, (d, w) -> finish()).show();
         else finish();
     }

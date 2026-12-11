@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Таңдалған файлдар өлшемі: %1$s</string>
+    <string name="privacy_grant_consequence">Рұқсатты қайтарып алу керек пе? Android қайтадан рұқсат сұрауы мүмкін.</string>
+    <string name="privacy_profile_consequence">Профиль мен сақталған қосылым деректерін жою керек пе?</string>
+</resources>

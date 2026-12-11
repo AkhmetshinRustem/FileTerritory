@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Жүйе</string>
+    <string name="privacy_session">Ағымдағы сеанс</string>
+    <string name="privacy_enabled">Қосулы</string>
+    <string name="privacy_disabled">Өшірулі</string>
+    <string name="privacy_app_settings">Android қолданбаларының баптаулары</string>
+</resources>

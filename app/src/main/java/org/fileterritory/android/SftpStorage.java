@@ -80,11 +80,20 @@ final class SftpStorage implements RemoteStorage {
     }
 
     @Override public InputStream open(String relative) throws IOException {
+        // JSch maintains request and response buffers on the channel, including during stream reads.
+        // A preview or copy can keep reading after the caller has released the listing lock.
+        SftpStorage transfer = attach(session);
         try {
-            String path = memberPath(relative);
-            if (!channel.lstat(path).isReg()) throw new IOException("SFTP source is not a regular file");
-            return channel.get(path);
-        } catch (SftpException | RuntimeException failure) {
+            String path = transfer.memberPath(relative);
+            if (!transfer.channel.lstat(path).isReg()) throw new IOException("SFTP source is not a regular file");
+            return new java.io.FilterInputStream(transfer.channel.get(path)) {
+                @Override public void close() throws IOException {
+                    try { super.close(); }
+                    finally { transfer.close(); }
+                }
+            };
+        } catch (IOException | SftpException | RuntimeException failure) {
+            transfer.close();
             throw new IOException("Cannot open the SFTP file", failure);
         }
     }

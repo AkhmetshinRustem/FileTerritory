@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">தேர்ந்தெடுத்த கோப்புகளின் அளவு: %1$s</string>
+    <string name="privacy_grant_consequence">அனுமதியைத் திரும்பப் பெறவா? Android மீண்டும் அணுகலைக் கோரலாம்.</string>
+    <string name="privacy_profile_consequence">சுயவிவரத்தையும் சேமித்த இணைப்புத் தகவலையும் நீக்கவா?</string>
+</resources>

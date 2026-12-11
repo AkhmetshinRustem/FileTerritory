@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_profiles">保存済みの接続</string>
+    <string name="connection_save">接続を保存</string>
+</resources>

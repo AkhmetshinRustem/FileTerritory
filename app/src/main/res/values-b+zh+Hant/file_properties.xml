@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">尺寸</string>
+    <string name="property_duration">長度</string>
+    <string name="property_title">標題</string>
+    <string name="property_artist">演出者</string>
+    <string name="property_album">專輯</string>
+    <string name="property_author">作者</string>
+    <string name="property_preview_length">預覽字元數</string>
+    <string name="property_page_count">頁數</string>
+    <string name="property_current_page">目前頁面</string>
+</resources>

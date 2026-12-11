@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">সিস্টেম</string>
+    <string name="privacy_session">বর্তমান সেশন</string>
+    <string name="privacy_enabled">চালু</string>
+    <string name="privacy_disabled">বন্ধ</string>
+    <string name="privacy_app_settings">Android অ্যাপ সেটিংস</string>
+</resources>

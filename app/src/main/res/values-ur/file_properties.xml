@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">ابعاد</string>
+    <string name="property_duration">دورانیہ</string>
+    <string name="property_title">عنوان</string>
+    <string name="property_artist">فنکار</string>
+    <string name="property_album">البم</string>
+    <string name="property_author">مصنف</string>
+    <string name="property_preview_length">پیش منظر میں حروف</string>
+    <string name="property_page_count">صفحات کی تعداد</string>
+    <string name="property_current_page">موجودہ صفحہ</string>
+</resources>

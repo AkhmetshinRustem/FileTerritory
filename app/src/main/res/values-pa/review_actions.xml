@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">ਚੁਣੀਆਂ ਫ਼ਾਈਲਾਂ ਦਾ ਆਕਾਰ: %1$s</string>
+    <string name="privacy_grant_consequence">ਇਜਾਜ਼ਤ ਵਾਪਸ ਲੈਣੀ ਹੈ? Android ਮੁੜ ਪਹੁੰਚ ਮੰਗ ਸਕਦਾ ਹੈ।</string>
+    <string name="privacy_profile_consequence">ਪ੍ਰੋਫ਼ਾਈਲ ਅਤੇ ਸੰਭਾਲੀ ਕਨੈਕਸ਼ਨ ਜਾਣਕਾਰੀ ਮਿਟਾਉਣੀ ਹੈ?</string>
+</resources>

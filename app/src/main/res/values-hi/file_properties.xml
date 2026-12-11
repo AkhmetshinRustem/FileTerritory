@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">आयाम</string>
+    <string name="property_duration">अवधि</string>
+    <string name="property_title">शीर्षक</string>
+    <string name="property_artist">कलाकार</string>
+    <string name="property_album">एल्बम</string>
+    <string name="property_author">लेखक</string>
+    <string name="property_preview_length">पूर्वावलोकन में वर्ण</string>
+    <string name="property_page_count">पृष्ठों की संख्या</string>
+    <string name="property_current_page">वर्तमान पृष्ठ</string>
+</resources>

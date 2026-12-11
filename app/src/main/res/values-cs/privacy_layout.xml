@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Systém</string>
+    <string name="privacy_session">Aktuální relace</string>
+    <string name="privacy_enabled">Zapnuto</string>
+    <string name="privacy_disabled">Vypnuto</string>
+    <string name="privacy_app_settings">Nastavení aplikací Androidu</string>
+</resources>

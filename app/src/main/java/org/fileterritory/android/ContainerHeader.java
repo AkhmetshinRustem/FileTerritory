@@ -17,6 +17,11 @@ final class ContainerHeader {
         void readFully(long offset, byte[] bytes) throws IOException;
     }
 
+    interface WritableSource extends Source {
+        void writeFully(long offset, byte[] bytes) throws IOException;
+        void sync() throws IOException;
+    }
+
     static Source source(FileChannel file, java.io.Closeable owner) {
         return new Source() {
             @Override public long size() throws IOException { return file.size(); }
@@ -84,7 +89,9 @@ final class ContainerHeader {
                 rootError = true;
             }
             Session session = root == null ? null : new Session(file, start, size,
-                    Arrays.copyOfRange(header, 256, 256 + chosen.keyBytes()), boot.clone(), chosen, ntfs);
+                    Arrays.copyOfRange(header, 256, 256 + chosen.keyBytes()), boot.clone(), chosen, ntfs,
+                    "FAT32".equals(root.type()) && (boot[40] & 0x8f) <= 0x80);
+            if (session != null) session.rememberDirectories(null, root);
             return new Result(size, root == null ? filesystem : root.type(), root, rootError, session, chosen);
         } finally {
 
@@ -119,6 +126,7 @@ final class ContainerHeader {
 
     /** Owns the channel after a successful FAT inspection. */
     static final class Session {
+        static final int MAX_IMPORT_BYTES = 4 * 1024 * 1024;
         private final Source file;
         private final long start;
         private final long size;
@@ -126,9 +134,20 @@ final class ContainerHeader {
         private final byte[] boot;
         private final ContainerCipher algorithm;
         private final Ntfs ntfs;
+        private final boolean writableFat32, writableExFat, editableExFat;
+        private record DirectoryParent(FatRoot.Entry entry, FatRoot.Entry parent) {}
+        private final java.util.LinkedHashMap<Long, DirectoryParent> directoryParents =
+                new java.util.LinkedHashMap<>(16, 0.75f, true) {
+                    @Override protected boolean removeEldestEntry(java.util.Map.Entry<Long, DirectoryParent> eldest) {
+                        return size() > 16_384;
+                    }
+                };
+        private final java.util.HashMap<Long, FatRoot.Entry> changedDirectories = new java.util.HashMap<>();
         private boolean closed;
+        private boolean writeFailed;
 
-        private Session(Source file, long start, long size, byte[] key, byte[] boot, ContainerCipher algorithm, Ntfs ntfs) {
+        private Session(Source file, long start, long size, byte[] key, byte[] boot, ContainerCipher algorithm,
+                Ntfs ntfs, boolean writableFat32) {
             this.file = file;
             this.start = start;
             this.size = size;
@@ -136,11 +155,36 @@ final class ContainerHeader {
             this.boot = boot;
             this.algorithm = algorithm;
             this.ntfs = ntfs;
+            this.writableFat32 = writableFat32 && file instanceof WritableSource;
+            this.writableExFat = file instanceof WritableSource && ExFat.matches(boot) && (boot[106] & 0x06) == 0;
+            this.editableExFat = writableExFat && boot[110] == 1;
         }
 
         FatRoot.Listing list(FatRoot.Entry folder) throws IOException, GeneralSecurityException {
+            if (!editableExFat) return readListing(folder);
+            synchronized (this) {
+                FatRoot.Entry current = currentFolder(folder);
+                FatRoot.Listing listing = readListing(current);
+                rememberDirectories(current, listing);
+                return listing;
+            }
+        }
+
+        private FatRoot.Listing readListing(FatRoot.Entry folder) throws IOException, GeneralSecurityException {
             return withSectors((boot, sectors) -> ntfs == null ? listDirectory(boot, size / 512, sectors, folder)
                     : ntfs.list(folder, sectors));
+        }
+
+        private void rememberDirectories(FatRoot.Entry parent, FatRoot.Listing listing) {
+            if (!editableExFat || listing == null) return;
+            for (FatRoot.Entry entry : listing.entries()) {
+                if (entry.directory()) directoryParents.put(entry.cluster(), new DirectoryParent(entry, parent));
+            }
+        }
+
+        private FatRoot.Entry currentFolder(FatRoot.Entry folder) {
+            if (folder == null || !editableExFat) return folder;
+            return changedDirectories.getOrDefault(folder.cluster(), folder);
         }
 
         byte[] readFile(FatRoot.Entry entry, int limit) throws IOException, GeneralSecurityException {
@@ -166,6 +210,254 @@ final class ContainerHeader {
         VolumeFile openRandomFile(FatRoot.Entry entry) throws IOException, GeneralSecurityException {
             return withSectors((boot, sectors) -> ntfs == null ? FatRoot.openRandomFile(boot, size / 512, entry)
                     : ntfs.openFile(entry, sectors));
+        }
+
+        synchronized boolean canReplace(FatRoot.Entry entry) {
+            return writableText() && !entry.directory() && !entry.readOnly() && entry.size() <= 512 * 1024
+                    && (editableExFat || entry.size() == entry.initialized())
+                    && (writable() || entry.size() > 0);
+        }
+
+        synchronized boolean writable() { return !closed && !writeFailed && (writableFat32 || editableExFat); }
+
+        synchronized boolean writableText() { return !closed && !writeFailed && (writableFat32 || writableExFat); }
+        synchronized boolean canResize() { return writable(); }
+        synchronized long revision() { return revision; }
+
+        private long revision;
+        private record SectorChange(long offset, byte[] original, byte[] replacement) {}
+
+        synchronized boolean replaceSameSize(FatRoot.Entry folder, FatRoot.Entry entry, byte[] content, byte[] expected)
+                throws IOException, GeneralSecurityException {
+            if (!canReplace(entry) || content.length != entry.size() || entry.size() != entry.initialized()
+                    || (folder != null && folder.readOnly())) {
+                throw new IOException("Cannot replace container entry");
+            }
+            FatRoot.Listing listing = list(folder);
+            if (listing == null || !listing.entries().contains(entry)) throw new IOException("Entry changed");
+            var writable = (WritableSource) file;
+            var decrypt = algorithm.decryptor(key, 0);
+            var encrypt = algorithm.encryptor(key);
+            var checksum = java.security.MessageDigest.getInstance("SHA-256");
+            var changes = new java.util.ArrayList<SectorChange>();
+            FatRoot.Sectors sectors = sector -> {
+                long offset = sectorOffset(sector);
+                byte[] data = read(file, offset);
+                decrypt.decrypt(data, 0, offset / 512);
+                return data;
+            };
+            try (var indexed = FatRoot.openRandomFile(boot, size / 512, entry)) {
+                indexed.validateChainEnd(sectors);
+                int position = 0;
+                while (position < content.length) {
+                    long offset = sectorOffset(indexed.sectorAt(position, sectors));
+                    byte[] original = read(file, offset);
+                    byte[] page = original.clone();
+                    try {
+                        decrypt.decrypt(page, 0, offset / 512);
+                        int count = Math.min(page.length, content.length - position);
+                        checksum.update(page, 0, count);
+                        System.arraycopy(content, position, page, 0, count);
+                        encrypt.encryptSector(page, offset / 512);
+                        changes.add(new SectorChange(offset, original, page));
+                        position += count;
+                    } catch (GeneralSecurityException | RuntimeException failure) {
+                        Arrays.fill(page, (byte) 0);
+                        throw failure;
+                    }
+                }
+                if (!java.security.MessageDigest.isEqual(expected, checksum.digest())) return false;
+                commit(writable, changes);
+                return true;
+            } finally {
+                for (var change : changes) {
+                    Arrays.fill(change.original(), (byte) 0);
+                    Arrays.fill(change.replacement(), (byte) 0);
+                }
+            }
+        }
+
+        synchronized void editDirectory(FatRoot.Entry folder, FatRoot.Entry entry, String name, boolean directory)
+                throws IOException, GeneralSecurityException {
+            if (entry != null && entry.readOnly()) throw new IOException("Container item is read-only");
+            if (editableExFat) updateExFat(folder, entry, name, directory, null);
+            else updateFat32(folder, edit -> { edit.apply(folder, entry, name, directory, null); return null; });
+        }
+
+        synchronized void importFile(FatRoot.Entry folder, String name, byte[] content)
+                throws IOException, GeneralSecurityException {
+            if (content.length > MAX_IMPORT_BYTES) throw new IOException("Container import exceeds memory limit");
+            if (editableExFat) updateExFat(folder, null, name, false, content);
+            else updateFat32(folder, edit -> { edit.apply(folder, null, name, false, content); return null; });
+        }
+
+        synchronized void duplicateFile(FatRoot.Entry folder, FatRoot.Entry entry)
+                throws IOException, GeneralSecurityException {
+            if (!writable() || entry.directory() || entry.size() > MAX_IMPORT_BYTES) {
+                throw new IOException("Container file cannot be duplicated");
+            }
+            var listing = list(folder);
+            if (!listing.entries().contains(entry)) throw new IOException("Container file changed");
+            byte[] content = readFile(entry, MAX_IMPORT_BYTES);
+            try {
+                if (editableExFat) updateExFat(folder, null, entry.name(), false, content, true);
+                else {
+                    String name = DuplicateNames.choose(entry.name(), false, 255,
+                            candidate -> listing.entries().stream().anyMatch(item -> candidate.equalsIgnoreCase(item.name())));
+                    importFile(folder, name, content);
+                }
+            } finally { Arrays.fill(content, (byte) 0); }
+        }
+
+        synchronized FatRoot.Entry resize(FatRoot.Entry folder, FatRoot.Entry entry, byte[] content, byte[] expected)
+                throws IOException, GeneralSecurityException {
+            if (!canResize() || !canReplace(entry) || content.length > 512 * 1024) {
+                throw new IOException("Resize not supported");
+            }
+            if (!list(folder).entries().contains(entry)) return null;
+            byte[] previous = readFile(entry, 512 * 1024);
+            try {
+                var digest = java.security.MessageDigest.getInstance("SHA-256");
+                if (!java.security.MessageDigest.isEqual(expected, digest.digest(previous))) return null;
+            } finally { Arrays.fill(previous, (byte) 0); }
+            return editableExFat ? updateExFat(folder, entry, entry.name(), false, content)
+                    : updateFat32(folder, edit -> edit.resize(folder, entry, content));
+        }
+
+        private interface Fat32Edit<T> {
+            T apply(Fat32DirectoryEdit directory) throws IOException, GeneralSecurityException;
+        }
+
+        private interface Edit<T> {
+            T apply(FatRoot.Sectors read, SectorWriter write) throws IOException, GeneralSecurityException;
+        }
+
+        private interface SectorWriter {
+            void write(java.util.Map<Long, byte[]> pages) throws IOException, GeneralSecurityException;
+        }
+
+        private <T> T updateFat32(FatRoot.Entry folder, Fat32Edit<T> operation)
+                throws IOException, GeneralSecurityException {
+            return updateDirectory(folder, (read, write) -> {
+                var geometry = FatRoot.geometry(boot, size / 512);
+                if (geometry == null || !geometry.fat32()) throw new IOException("Cannot edit filesystem");
+                try (var edit = new Fat32DirectoryEdit(boot, geometry, read)) {
+                    T result = operation.apply(edit);
+                    write.write(edit.changes());
+                    return result;
+                }
+            });
+        }
+
+        private FatRoot.Entry updateExFat(FatRoot.Entry folder, FatRoot.Entry entry, String name,
+                boolean directory, byte[] content) throws IOException, GeneralSecurityException {
+            return updateExFat(folder, entry, name, directory, content, false);
+        }
+
+        private FatRoot.Entry updateExFat(FatRoot.Entry folder, FatRoot.Entry entry, String name,
+                boolean directory, byte[] content, boolean duplicate) throws IOException, GeneralSecurityException {
+            FatRoot.Entry current = currentFolder(folder);
+            FatRoot.Entry target = entry != null && entry.directory() ? currentFolder(entry) : entry;
+            DirectoryParent location = current == null ? null : directoryParents.get(current.cluster());
+            boolean known = location != null && location.entry().equals(current);
+            FatRoot.Entry parent = known ? currentFolder(location.parent()) : null;
+            ExFatDirectoryEdit.EditResult result = updateDirectory(current, (read, write) -> {
+                try (var edit = new ExFatDirectoryEdit(boot, ExFat.geometry(boot, size / 512), read)) {
+                    String destination = duplicate ? edit.duplicateName(current, name) : name;
+                    var updated = edit.apply(current, parent, known, target, destination, directory, content);
+                    write.write(edit.changes());
+                    return updated;
+                }
+            });
+            if (current != null && !current.equals(result.folder())) {
+                changedDirectories.put(current.cluster(), result.folder());
+                directoryParents.put(current.cluster(), new DirectoryParent(result.folder(), parent));
+            }
+            if (target != null && target.directory()) {
+                directoryParents.remove(target.cluster());
+                if (result.entry() == null) changedDirectories.remove(target.cluster());
+                else changedDirectories.put(target.cluster(), result.entry());
+            }
+            if (result.entry() != null && result.entry().directory()) {
+                directoryParents.put(result.entry().cluster(), new DirectoryParent(result.entry(), result.folder()));
+            }
+            return result.entry();
+        }
+
+        private <T> T updateDirectory(FatRoot.Entry folder, Edit<T> operation)
+                throws IOException, GeneralSecurityException {
+            if (!writable() || (folder != null && folder.readOnly())) {
+                throw new IOException("Container or item is read-only");
+            }
+            var decrypt = algorithm.decryptor(key, 0);
+            var encrypt = algorithm.encryptor(key);
+            var originalPages = new java.util.HashMap<Long, byte[]>();
+            var changes = new java.util.ArrayList<SectorChange>();
+            try {
+                FatRoot.Sectors readPage = sector -> {
+                    long offset = sectorOffset(sector);
+                    byte[] original = originalPages.get(sector);
+                    if (original == null) {
+                        original = read(file, offset);
+                        originalPages.put(sector, original);
+                    }
+                    byte[] page = original.clone();
+                    decrypt.decrypt(page, 0, offset / 512);
+                    return page;
+                };
+                T result = operation.apply(readPage, pages -> {
+                    for (var item : pages.entrySet()) {
+                        long offset = sectorOffset(item.getKey());
+                        byte[] encrypted = item.getValue().clone();
+                        encrypt.encryptSector(encrypted, offset / 512);
+                        byte[] original = originalPages.get(item.getKey());
+                        if (!Arrays.equals(original, encrypted)) changes.add(new SectorChange(offset, original, encrypted));
+                    }
+                    commit((WritableSource) file, changes);
+                });
+                revision++;
+                return result;
+            } finally {
+                for (byte[] original : originalPages.values()) Arrays.fill(original, (byte) 0);
+                for (var change : changes) Arrays.fill(change.replacement(), (byte) 0);
+            }
+        }
+
+        private void commit(WritableSource writable, java.util.List<SectorChange> changes) throws IOException {
+            if (Thread.currentThread().isInterrupted()) throw new IOException("Interrupted");
+            int attempted = 0;
+            try {
+                for (var change : changes) {
+                    if (!Arrays.equals(change.original(), read(file, change.offset()))) {
+                        throw new IOException("Container changed during save");
+                    }
+                    attempted++;
+                    writable.writeFully(change.offset(), change.replacement());
+                }
+                writable.sync();
+                for (var change : changes) {
+                    if (!Arrays.equals(change.replacement(), read(file, change.offset()))) {
+                        throw new IOException("Container write verification failed");
+                    }
+                }
+            } catch (IOException failure) {
+                try {
+                    for (int i = attempted - 1; i >= 0; i--) {
+                        var change = changes.get(i);
+                        writable.writeFully(change.offset(), change.original());
+                    }
+                    if (attempted != 0) writable.sync();
+                } catch (IOException rollback) {
+                    writeFailed = true;
+                    failure.addSuppressed(rollback);
+                }
+                throw failure;
+            }
+        }
+
+        private long sectorOffset(long sector) throws IOException {
+            if (sector < 0 || sector >= size / 512) throw new IOException("Sector outside volume");
+            return start + sector * 512;
         }
 
         Source openNestedSource(FatRoot.Entry entry, Runnable release) throws IOException, GeneralSecurityException {
@@ -248,6 +540,8 @@ final class ContainerHeader {
                 closed = true;
                 Arrays.fill(key, (byte) 0);
                 Arrays.fill(boot, (byte) 0);
+                directoryParents.clear();
+                changedDirectories.clear();
             }
             try {
                 file.close();

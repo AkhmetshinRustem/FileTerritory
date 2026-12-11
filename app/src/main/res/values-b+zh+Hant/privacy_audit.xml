@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">隱私稽核</string>
+    <string name="privacy_audit_scope">應用程式資料快照，不檢查記憶體內容。</string>
+    <string name="privacy_memory">已使用的 Java 堆積</string>
+    <string name="audit_clipboard">複製清單</string>
+    <string name="audit_listing">目前資料夾清單</string>
+    <string name="audit_tabs">開啟的分頁</string>
+    <string name="privacy_thumbnails">記憶體中的縮圖</string>
+    <string name="audit_remotes">網路工作階段</string>
+    <string name="audit_containers">已掛載容器</string>
+    <string name="audit_grants">已儲存的檔案權限</string>
+    <string name="privacy_cache">暫存檔案</string>
+    <string name="privacy_private_files">應用程式私有檔案</string>
+    <string name="privacy_system">其他應用程式的可疑活動</string>
+    <string name="privacy_system_scope">Android 顯示設定，不提供其他應用程式的活動記錄。這些訊號不能證明存在監控。</string>
+    <string name="privacy_accessibility">已啟用的無障礙服務</string>
+    <string name="privacy_adb">USB 偵錯</string>
+</resources>

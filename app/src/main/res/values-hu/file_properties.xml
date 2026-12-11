@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Méretek</string>
+    <string name="property_duration">Időtartam</string>
+    <string name="property_title">Cím</string>
+    <string name="property_artist">Előadó</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Szerző</string>
+    <string name="property_preview_length">Karakterek az előnézetben</string>
+    <string name="property_page_count">Oldalak száma</string>
+    <string name="property_current_page">Aktuális oldal</string>
+</resources>

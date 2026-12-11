@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">নির্বাচিত ফাইলের আকার: %1$s</string>
+    <string name="privacy_grant_consequence">অনুমতি প্রত্যাহার করবেন? Android আবার অ্যাক্সেস চাইতে পারে।</string>
+    <string name="privacy_profile_consequence">প্রোফাইল ও সংরক্ষিত সংযোগের তথ্য মুছবেন?</string>
+</resources>

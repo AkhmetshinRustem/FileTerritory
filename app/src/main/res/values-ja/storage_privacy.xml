@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">スクリーンショットを禁止</string>
+    <string name="disk_duplicates">重複ファイル</string>
+    <string name="disk_compare">スキャン結果を比較</string>
+</resources>

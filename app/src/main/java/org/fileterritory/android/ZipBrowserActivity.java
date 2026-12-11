@@ -42,15 +42,20 @@ public final class ZipBrowserActivity extends Activity {
     private static final int MAX_NAME_LENGTH = 4096;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private final ArrayList<Item> entries = new ArrayList<>();
+    private final LinkedHashMap<String, List<Item>> cachedFolders = new LinkedHashMap<>(16, .75f, true);
+    private int cachedFolderRows;
     private final ArrayList<Item> folderItems = new ArrayList<>();
     private final ArrayList<Item> visible = new ArrayList<>();
-    private final FolderScroll<String, String> scrollPositions = new FolderScroll<>();
+    private FolderScroll<String, String> scrollPositions = new FolderScroll<>();
+    private ArchiveTabState workspace;
+    private boolean restoreWorkspaceSelection;
     private BrowserFiles<Item> contents;
     private BrowserTabs tabs;
     private Button selectAll, selectionActions;
     private ThumbnailLoader thumbnails;
     private TextView location, empty, formatInfo;
     private int sort, filter;
+    private Button filterButton;
     private String path = "";
     private boolean ready, tar, rar, sevenZip;
     private volatile boolean protectedZip;
@@ -102,17 +107,29 @@ public final class ZipBrowserActivity extends Activity {
         String sourceName = getIntent().getStringExtra("name");
         splitArchive = sevenZip && ArchiveParts.firstSevenZ(sourceName) || rar && ArchiveParts.firstRar(sourceName);
         palette = Appearance.palette(this);
+        workspace = ArchiveTabState.find(getIntent().getStringExtra(ArchiveTabState.TAB));
+        if (workspace != null) {
+            scrollPositions = workspace.scroll;
+            path = workspace.folder;
+            sort = workspace.sort;
+            filter = workspace.filter;
+            archiveVolumes = workspace.volumes;
+            splitArchive |= !archiveVolumes.isEmpty();
+            restoreWorkspaceSelection = true;
+        }
         if(saved!=null){pendingEntry=saved.getString("entry");path=saved.getString("folder","");pendingExtractionScope=saved.getString("extraction_scope");
             var members = saved.getStringArrayList("members"); if (members != null) pendingMembers = List.copyOf(members); }
         LinearLayout root=new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); Appearance.backdrop(root, palette, Appearance.effects(this)); setContentView(root);
         root.setOnApplyWindowInsetsListener((v,insets)->{android.graphics.Insets bars=insets.getInsets(WindowInsets.Type.systemBars()|WindowInsets.Type.displayCutout()|WindowInsets.Type.ime());v.setPadding(bars.left,bars.top,bars.right,bars.bottom);return insets;});
         root.requestApplyInsets();
+        addWorkspaceTabs(root);
         tabs = new BrowserTabs(this, palette, path, value -> {
             if (value.isEmpty()) return sourceName == null ? getString(R.string.folder) : sourceName;
             String name = value.substring(0, value.length() - 1);
             return name.substring(name.lastIndexOf('/') + 1);
         }, () -> ready && !extracting && pendingEdit == null && pendingAddFolder == null && pendingEntry == null
                 && pendingExtractionScope == null, this::changeFolder);
+        if (workspace != null) tabs.restore(workspace.folders, workspace.selectedFolder);
         root.addView(tabs, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout toolbar = new LinearLayout(this);
         toolbar.setGravity(Gravity.CENTER_VERTICAL);
@@ -134,6 +151,7 @@ public final class ZipBrowserActivity extends Activity {
         root.addView(formatInfo);
         updateFormatInfo();
         addFileList(root);
+        if (workspace != null) contents.restoreLayout(workspace.displayMode);
         location.setText(getIntent().getStringExtra("name"));
         if (saved != null) {
             var volumes = saved.getParcelableArrayList("volumes", Uri.class);
@@ -146,6 +164,65 @@ public final class ZipBrowserActivity extends Activity {
         else executor.execute(() -> load(uri));
     }
 
+    private void addWorkspaceTabs(LinearLayout root) {
+        var ids = getIntent().getStringArrayListExtra(ArchiveTabState.IDS);
+        var titles = getIntent().getStringArrayListExtra(ArchiveTabState.TITLES);
+        if (workspace == null || ids == null || titles == null || ids.size() != titles.size()) return;
+        String current = getIntent().getStringExtra(ArchiveTabState.TAB);
+        var scroll = new android.widget.HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        var bar = new LinearLayout(this);
+        int margin = UiControls.dp(this, 4);
+        bar.setPaddingRelative(margin * 2, margin, margin * 2, margin);
+        scroll.addView(bar);
+        var storage = UiControls.text(this, getString(R.string.storage), palette.foreground(),
+                palette.panel(), palette.accent(), () -> switchWorkspaceTab(null));
+        bar.addView(storage);
+        for (int i = 0; i < ids.size(); i++) {
+            String id = ids.get(i);
+            boolean active = id.equals(current);
+            var button = UiControls.text(this, titles.get(i), active ? palette.accent() : palette.foreground(),
+                    active ? palette.tile() : palette.panel(), palette.accent(), () -> {
+                        if (!active) switchWorkspaceTab(id);
+                    });
+            button.setSelected(active);
+            button.setSingleLine(true);
+            button.setMaxWidth(UiControls.dp(this, 120));
+            button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            var size = new LinearLayout.LayoutParams(-2, -2);
+            size.setMarginStart(margin);
+            bar.addView(button, size);
+            if (active) scroll.post(() -> button.requestRectangleOnScreen(
+                    new android.graphics.Rect(0, 0, button.getWidth(), button.getHeight()), false));
+        }
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void switchWorkspaceTab(String id) {
+        if (extracting || pendingEdit != null || pendingAddFolder != null
+                || pendingEntry != null || pendingExtractionScope != null) return;
+        setResult(RESULT_OK, new Intent().putExtra(ArchiveTabState.TARGET, id));
+        finish();
+    }
+
+    @Override public void finish() {
+        if (workspace != null && ready && contents != null) {
+            if (rememberScroll()) scrollPositions.save(path, contents.list(), this::scrollItem);
+            workspace.folder = path;
+            workspace.folders = tabs.folders();
+            workspace.selectedFolder = tabs.selectedFolder();
+            workspace.sort = sort;
+            workspace.filter = filter;
+            workspace.displayMode = contents.layoutPreference();
+            workspace.selected = contents.selection().stream().map(ZipBrowserActivity::selectionKey)
+                    .collect(java.util.stream.Collectors.toUnmodifiableSet());
+            workspace.volumes = archiveVolumes;
+        }
+        super.finish();
+    }
+
+    private static String selectionKey(Item item) { return item.directory ? item.name + "/" : item.name; }
+
     private void addFileList(LinearLayout root) {
         Button search = UiControls.searchButton(this, palette, this::chooseArchiveSearch);
         root.setFocusableInTouchMode(true);
@@ -155,8 +232,10 @@ public final class ZipBrowserActivity extends Activity {
         strip.setBackgroundColor(palette.panel());
         strip.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
         strip.addView(UiControls.icon(this, "⇅", R.string.sort, palette.foreground(), Color.TRANSPARENT, this::chooseSort));
-        strip.addView(UiControls.icon(this, "≡", R.string.filter_label, palette.foreground(), Color.TRANSPARENT, this::chooseFilter));
-        strip.addView(UiControls.icon(this, "▦", R.string.view_mode, palette.foreground(), Color.TRANSPARENT, () -> contents.toggleLayout()));
+        filterButton = UiControls.icon(this, "≡", R.string.filter_label, palette.foreground(), Color.TRANSPARENT, this::chooseFilter);
+        strip.addView(filterButton);
+        strip.addView(UiControls.icon(this, "▦", R.string.view_mode, palette.foreground(), Color.TRANSPARENT,
+                () -> contents.chooseLayout(true)));
         selectAll = UiControls.icon(this, "☑", R.string.select_all, palette.foreground(), Color.TRANSPARENT,
                 () -> { if (!extracting) contents.toggleAll(); });
         strip.addView(selectAll);
@@ -219,7 +298,7 @@ public final class ZipBrowserActivity extends Activity {
         var selected = contents.selection();
         if (extracting || selected.isEmpty()) return;
         String[] options = {getString(R.string.archive_extract_selected), getString(R.string.clear_selection)};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(getString(R.string.selection_actions, selected.size())), options,
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(getString(R.string.selection_actions, selected.size())), options,
                 (dialog, which) -> {
                     if (which == 0) chooseExtractionFolder(path,
                             selected.stream().map(item -> path + item.name + (item.directory ? "/" : "")).toList());
@@ -228,27 +307,21 @@ public final class ZipBrowserActivity extends Activity {
     }
 
     private void chooseSort() {
-        int[] options = {R.string.container_sort_name_asc, R.string.container_sort_name_desc,
-                R.string.container_sort_size_asc, R.string.container_sort_size_desc,
-                R.string.zip_sort_date_asc, R.string.zip_sort_date_desc,
-                R.string.zip_sort_packed_asc, R.string.zip_sort_packed_desc};
-        String[] labels = java.util.Arrays.stream(options).mapToObj(this::getString).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle(R.string.sort).setSingleChoiceItems(labels, sort, (dialog, which) -> {
+        int[] fields = streamed() ? FileViewOptions.SORT_FIELDS : new int[]{
+                R.string.sort_name, R.string.sort_size, R.string.sort_date, R.string.sort_type, R.string.property_packed};
+        FileViewOptions.sort(this, palette, true, fields, sort / 2, (sort & 1) != 0, which -> {
+            if (rememberScroll()) scrollPositions.save(path, contents.list(), this::scrollItem);
             sort = which;
-            dialog.dismiss();
             showRows();
-        }).setNegativeButton(R.string.cancel, null).show();
+            if (rememberScroll()) scrollPositions.restore(path, contents.list(), this::scrollItem);
+        });
     }
 
     private void chooseFilter() {
-        int[] options = {R.string.filter_all, R.string.filter_folders, R.string.filter_images,
-                R.string.filter_video, R.string.filter_audio, R.string.filter_other};
-        String[] labels = java.util.Arrays.stream(options).mapToObj(this::getString).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle(R.string.filter_label).setSingleChoiceItems(labels, filter, (dialog, which) -> {
-            filter = which;
-            dialog.dismiss();
+        FileViewOptions.filter(this, palette, true, filter, choice -> {
+            filter = choice;
             showRows();
-        }).setNegativeButton(R.string.cancel, null).show();
+        });
     }
     private boolean safeName(String name){if(name==null||name.length()>MAX_NAME_LENGTH||name.startsWith("/")||name.indexOf('\\')>=0||name.indexOf('\0')>=0)return false;for(String part:name.split("/"))if(part.equals(".")||part.equals(".."))return false;return true;}
     private void load(Uri uri) {
@@ -282,10 +355,16 @@ public final class ZipBrowserActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 entries.clear();
                 entries.addAll(loaded);
+                cachedFolders.clear();
+                cachedFolderRows = 0;
+                if (!path.isEmpty() && entries.stream().noneMatch(item -> item.name.startsWith(path))) {
+                    path = "";
+                    tabs.update(path);
+                }
                 ready = true;
                 updateFormatInfo();
                 showFolder();
-                if (skipped > 0) new AlertDialog.Builder(this)
+                if (skipped > 0) new CaptureProtection.DialogBuilder(this)
                         .setMessage(getString(streamed() ? R.string.stream_archive_skipped : R.string.zip_skipped, skipped))
                         .setPositiveButton(R.string.ok, null).show();
             });
@@ -302,7 +381,7 @@ public final class ZipBrowserActivity extends Activity {
                 int error = encryptedRar
                         ? R.string.rar_password_unsupported : hasArchivePassword() ? R.string.archive_password_failed
                         : sevenZip ? R.string.sevenz_error : rar ? R.string.rar_error : tar ? R.string.tar_error : R.string.zip_error;
-                var dialog = new AlertDialog.Builder(this).setMessage(error)
+                var dialog = new CaptureProtection.DialogBuilder(this).setMessage(error)
                         .setPositiveButton(R.string.close, (notice, action) -> finish()).setCancelable(false);
                 if (canUsePassword()) dialog.setNeutralButton(R.string.archive_password, (notice, action) -> askArchivePassword());
                 if (encryptedRar && !splitArchive) dialog.setNeutralButton(R.string.open_external, (notice, action) -> {
@@ -312,7 +391,9 @@ public final class ZipBrowserActivity extends Activity {
                     catch (RuntimeException unavailableApp) { reportExtraction(R.string.error); }
                     finish();
                 });
-                if (canAttachZipVolumes()) dialog.setNegativeButton(R.string.archive_volumes, (notice, action) -> showVolumePrompt());
+                if (splitArchive || canAttachZipVolumes()) {
+                    dialog.setNegativeButton(R.string.archive_volumes, (notice, action) -> showVolumePrompt());
+                }
                 dialog.show();
             });
         }
@@ -346,10 +427,9 @@ public final class ZipBrowserActivity extends Activity {
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
         input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setHint(R.string.archive_password);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.archive_password)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.archive_password)
                 .setView(input).setNegativeButton(R.string.cancel, (notice, action) -> cancelPasswordPrompt())
                 .setPositiveButton(R.string.ok, null).create();
-        dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnCancelListener(unused -> cancelPasswordPrompt());
         dialog.setOnDismissListener(unused -> input.getText().clear());
         dialog.show();
@@ -362,7 +442,6 @@ public final class ZipBrowserActivity extends Activity {
             char[] password = new char[text.length()];
             text.getChars(0, text.length(), password, 0);
             replaceArchivePassword(password);
-            getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             protectedZip = !sevenZip;
             ready = false;
             visible.clear();
@@ -459,7 +538,7 @@ public final class ZipBrowserActivity extends Activity {
 
     private void showVolumePrompt() {
         Runnable cancelled = () -> { if (!ready) finish(); };
-        new AlertDialog.Builder(this).setTitle(R.string.archive_volumes).setMessage(R.string.archive_volumes_message)
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.archive_volumes).setMessage(R.string.archive_volumes_message)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> cancelled.run()).setOnCancelListener(dialog -> cancelled.run())
                 .setPositiveButton(R.string.ok, (dialog, which) -> {
                     Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -515,10 +594,30 @@ public final class ZipBrowserActivity extends Activity {
         if (!ready) return;
         location.setText(path.isEmpty() ? getIntent().getStringExtra("name") : path);
         folderItems.clear();
-        folderItems.addAll(collectChildren(entries, path));
+        folderItems.addAll(cachedChildren());
         showRows();
+        if (restoreWorkspaceSelection) {
+            restoreWorkspaceSelection = false;
+            if (workspace != null && path.equals(workspace.folder)) {
+                contents.restoreSelection(item -> workspace.selected.contains(selectionKey(item)));
+            }
+        }
         if (rememberScroll()) scrollPositions.restore(path, contents.list(), this::scrollItem);
         else contents.list().setSelection(0);
+    }
+
+    private List<Item> cachedChildren() {
+        List<Item> cached = cachedFolders.get(path);
+        if (cached != null) return cached;
+        List<Item> found = List.copyOf(collectChildren(entries, path));
+        cachedFolders.put(path, found);
+        cachedFolderRows += found.size();
+        while (cachedFolders.size() > 64 || cachedFolderRows > MAX_ENTRIES) {
+            var oldest = cachedFolders.entrySet().iterator();
+            cachedFolderRows -= oldest.next().getValue().size();
+            oldest.remove();
+        }
+        return found;
     }
 
     private boolean rememberScroll() {
@@ -566,11 +665,17 @@ public final class ZipBrowserActivity extends Activity {
             if (matchesFilter(item, filter)) visible.add(item);
         }
         Comparator<Item> byName = Comparator.comparing(item -> item.name, String.CASE_INSENSITIVE_ORDER);
-        Comparator<Item> order = sort < 2 ? byName : Comparator.comparingLong(this::sortValue);
+        int field = sort / 2;
+        Comparator<Item> order = switch (field) {
+            case 1, 2, 4 -> Comparator.comparingLong(this::sortValue);
+            case 3 -> Comparator.comparing(item -> java.util.Objects.toString(ContainerPreview.mime(item.name), ""));
+            default -> byName;
+        };
         if ((sort & 1) == 1) order = order.reversed();
         visible.sort(Comparator.comparing((Item item) -> !item.directory)
-                .thenComparing(item -> sort >= 2 && sortValue(item) < 0)
+                .thenComparing(item -> field != 0 && field != 3 && sortValue(item) < 0)
                 .thenComparing(order).thenComparing(byName));
+        FileViewOptions.filterState(filterButton, filter, palette);
         contents.submit(visible);
         empty.setText(filter == 0 ? R.string.no_items : R.string.no_matches);
         empty.setVisibility(visible.isEmpty() ? View.VISIBLE : View.GONE);
@@ -579,22 +684,14 @@ public final class ZipBrowserActivity extends Activity {
     private long sortValue(Item item) {
         return switch (sort / 2) {
             case 2 -> item.modified;
-            case 3 -> item.packed;
+            case 4 -> item.packed;
             default -> item.size;
         };
     }
 
     private static boolean matchesFilter(Item item, int filter) {
-        if (filter == 0) return true;
-        if (item.directory) return filter == 1;
-        String mime = java.util.Objects.toString(ContainerPreview.mime(item.name), "");
-        return switch (filter) {
-            case 2 -> mime.startsWith("image/");
-            case 3 -> mime.startsWith("video/");
-            case 4 -> mime.startsWith("audio/");
-            case 5 -> !(mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/"));
-            default -> false;
-        };
+        return FileViewOptions.matches(filter, item.directory, filter >= 2 && !item.directory
+                ? ContainerPreview.mime(item.name) : null);
     }
     private void entryActions(Item item) {
         if (extracting || pendingEntry != null || pendingEdit != null || pendingAddFolder != null) return;
@@ -627,12 +724,12 @@ public final class ZipBrowserActivity extends Activity {
             labels.add(getString(R.string.rename));
             actions.add(() -> renameMember(item, entryPath));
             labels.add(getString(R.string.delete));
-            actions.add(() -> new AlertDialog.Builder(this).setTitle(item.name).setMessage(R.string.zip_edit_delete)
+            actions.add(() -> new CaptureProtection.DialogBuilder(this).setTitle(item.name).setMessage(R.string.zip_edit_delete)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.delete, (dialog, which) ->
                             chooseEditDestination(new ZipEdit.Change(entryPath, item.directory, null))).show());
         }
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(item.name), labels.toArray(String[]::new),
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(item.name), labels.toArray(String[]::new),
                 (dialog, which) -> actions.get(which).run()).setNegativeButton(R.string.cancel, null).show();
     }
 
@@ -660,7 +757,7 @@ public final class ZipBrowserActivity extends Activity {
         input.setText(initial);
         input.setSelectAllOnFocus(true);
         input.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(input)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(title).setView(input)
                 .setMessage(R.string.zip_edit_choose_folder).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, null).create();
         dialog.show();
@@ -840,7 +937,7 @@ public final class ZipBrowserActivity extends Activity {
             items.put(R.string.zip_edit_add_files, this::chooseFilesToAdd);
             items.put(R.string.create, this::createMemberFolder);
         }
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.zip_archive_actions), items)
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.zip_archive_actions), items)
                 .setNegativeButton(R.string.cancel, null).show();
     }
 
@@ -853,9 +950,8 @@ public final class ZipBrowserActivity extends Activity {
     private void searchArchive(String query) {
         String scope = path;
         var cancel = new android.os.CancellationSignal();
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
                 .setNegativeButton(R.string.cancel, null).create();
-        progress.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
         progress.setOnDismissListener(dialog -> cancel.cancel());
         progress.show();
         executor.execute(() -> {
@@ -906,7 +1002,7 @@ public final class ZipBrowserActivity extends Activity {
             return;
         }
         String[] actions = {getString(R.string.zip_show_file_actions), getString(R.string.zip_show_parent)};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(match.entry().name()), actions, (dialog, which) -> {
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(match.entry().name()), actions, (dialog, which) -> {
             changeFolder(match.parent().id());
             if (which == 0) entryActions(match.entry().value());
         }).setNegativeButton(R.string.cancel, null).show();
@@ -915,7 +1011,7 @@ public final class ZipBrowserActivity extends Activity {
     private void verifyContent(String entryPath) {
         var cancel = new java.util.concurrent.atomic.AtomicBoolean();
         int title = entryPath == null ? verifyLabel() : R.string.checksum;
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(title).setMessage(R.string.loading)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(title).setMessage(R.string.loading)
                 .setNegativeButton(R.string.cancel, null).create();
         progress.setOnDismissListener(dialog -> cancel.set(true));
         progress.show();
@@ -962,13 +1058,13 @@ public final class ZipBrowserActivity extends Activity {
             runOnUiThread(() -> {
                 if (!progress.isShowing() || isFinishing() || isDestroyed()) return;
                 progress.dismiss();
-                new AlertDialog.Builder(this).setTitle(title).setMessage(result).setPositiveButton(R.string.ok, null).show();
+                new CaptureProtection.DialogBuilder(this).setTitle(title).setMessage(result).setPositiveButton(R.string.ok, null).show();
             });
         });
     }
 
     private void confirmEntryExtraction(String entryPath, String name) {
-        new AlertDialog.Builder(this).setTitle(name)
+        new CaptureProtection.DialogBuilder(this).setTitle(name)
                 .setMessage(R.string.zip_extract_description)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.zip_extract, (dialog, which) -> {
@@ -1158,7 +1254,7 @@ public final class ZipBrowserActivity extends Activity {
                     if (displayedImage != null) displayedImage.recycle();
                     return;
                 }
-                AlertDialog.Builder preview = new AlertDialog.Builder(this).setTitle(name)
+                AlertDialog.Builder preview = new CaptureProtection.DialogBuilder(this).setTitle(name)
                         .setPositiveButton(R.string.close, null);
                 if (displayedImage != null) {
                     var image = new ZoomImageView(this);
@@ -1174,7 +1270,6 @@ public final class ZipBrowserActivity extends Activity {
                     preview.setMessage(message);
                 }
                 AlertDialog dialog = preview.create();
-                dialog.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
                 dialog.show();
             });
         });
@@ -1193,7 +1288,7 @@ public final class ZipBrowserActivity extends Activity {
         int title = !selected.isEmpty() ? R.string.archive_extract_selected : scope.isEmpty() ? R.string.zip_extract_all : R.string.archive_extract_folder;
         int description = !selected.isEmpty() ? R.string.archive_extract_selected_description
                 : scope.isEmpty() ? R.string.zip_extract_all_description : R.string.archive_extract_folder_description;
-        new AlertDialog.Builder(this).setTitle(title)
+        new CaptureProtection.DialogBuilder(this).setTitle(title)
                 .setMessage(description).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, (dialog, which) -> {
                     Intent pick = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
@@ -1336,10 +1431,20 @@ public final class ZipBrowserActivity extends Activity {
 
     private void reportExtraction(int message) {
         if (!isFinishing() && !isDestroyed()) {
-            new AlertDialog.Builder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
+            new CaptureProtection.DialogBuilder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
         }
     }
     @Override public void onBackPressed(){if(extracting)return;if(path.isEmpty()){super.onBackPressed();return;}String without=path.substring(0,path.length()-1);int slash=without.lastIndexOf('/');changeFolder(slash<0?"":without.substring(0,slash+1));}
+    @Override protected void onResume() {
+        super.onResume();
+        if (contents != null) contents.refreshThumbnails();
+    }
+
+    @Override protected void onStop() {
+        if (thumbnails != null) thumbnails.clear();
+        super.onStop();
+    }
+
     @Override protected void onDestroy(){executor.shutdownNow();if(thumbnails!=null)thumbnails.close();replaceArchivePassword(null);super.onDestroy();}
 }
 

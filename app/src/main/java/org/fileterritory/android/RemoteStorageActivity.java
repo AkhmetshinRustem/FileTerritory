@@ -47,8 +47,13 @@ public final class RemoteStorageActivity extends Activity {
     private ThumbnailLoader thumbnails;
     private RemoteStorage remote;
     private List<RemoteStorage.Entry> entries = List.of();
+    private List<RemoteStorage.Entry> listing = List.of();
+    private Button filterButton;
+    private int filter;
     private String folder = "", serverLabel = "";
     private boolean smb, sshMode, busy;
+    private int sort;
+    private boolean descending;
     private com.jcraft.jsch.Session ssh;
     private SshTerminal terminal;
     private Uri identity;
@@ -62,7 +67,6 @@ public final class RemoteStorageActivity extends Activity {
         super.onCreate(state);
         smb = getIntent().getBooleanExtra(SMB, false);
         sshMode = !smb && getIntent().getBooleanExtra(SSH, false);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         palette = Appearance.palette(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -97,6 +101,16 @@ public final class RemoteStorageActivity extends Activity {
         passwordField = password;
         EditText shareOrKey = field(smb ? R.string.smb_share : R.string.sftp_fingerprint, "", InputType.TYPE_CLASS_TEXT);
         EditText domain = smb ? field(R.string.smb_domain, "", InputType.TYPE_CLASS_TEXT) : null;
+        var profiles = new ConnectionForm(this, smb ? "smb" : sshMode ? "ssh" : "sftp", form, palette,
+                worker, () -> busy, saved -> {
+                    host.setText(saved.host());
+                    port.setText(Integer.toString(saved.port()));
+                    user.setText(saved.user());
+                    shareOrKey.setText(saved.endpoint());
+                    if (domain != null) domain.setText(saved.domain());
+                    if (!smb) chooseIdentity(saved.identity().isEmpty() ? null : Uri.parse(saved.identity()));
+                    password.setText(saved.password());
+                });
         form.addView(host);
         form.addView(port);
         form.addView(shareOrKey);
@@ -109,14 +123,15 @@ public final class RemoteStorageActivity extends Activity {
                         if (identity != null) { chooseIdentity(null); return; }
                         pickDocument(PRIVATE_KEY, false);
                     });
-            form.addView(keyButton);
+            ConnectionForm.add(form, keyButton);
         }
         form.addView(password);
         TextView feedback = text("");
         feedback.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         form.addView(feedback);
-        Button connect = UiControls.text(this, getText(R.string.ftps_connect), palette.foreground(), palette.tile(), palette.accent(), () -> {});
-        form.addView(connect);
+        Button connect = ConnectionForm.button(this, palette, R.string.ftps_connect, true, () -> {});
+        ConnectionForm.add(form, connect);
+        ConnectionForm.add(form, ConnectionForm.button(this, palette, R.string.close, false, this::finish));
         connect.setOnClickListener(view -> {
             if (busy) return;
             String hostname = host.getText().toString().trim();
@@ -144,6 +159,36 @@ public final class RemoteStorageActivity extends Activity {
                     return;
                 }
             } else {
+                if (endpoint.isEmpty()) {
+                    int remotePort = number;
+                    busy = true;
+                    connect.setEnabled(false);
+                    feedback.setText(R.string.loading);
+                    worker.execute(() -> {
+                        String observed = null;
+                        try { observed = SshConnection.discoverFingerprint(hostname, remotePort, username); }
+                        catch (IOException ignored) {}
+                        String discovered = observed;
+                        runOnUiThread(() -> {
+                            if (isFinishing() || isDestroyed()) return;
+                            busy = false;
+                            connect.setEnabled(true);
+                            feedback.setText(discovered == null ? getString(R.string.remote_connect_failed) : "");
+                            if (discovered == null || !hostname.equals(host.getText().toString().trim())
+                                    || !Integer.toString(remotePort).equals(port.getText().toString())
+                                    || shareOrKey.length() != 0) return;
+                            var trust = new CaptureProtection.DialogBuilder(this).setTitle(R.string.sftp_fingerprint)
+                                    .setMessage(getString(R.string.sftp_connection_note) + "\n\n" + discovered)
+                                    .setNegativeButton(R.string.cancel, null)
+                                    .setPositiveButton(R.string.ftps_connect, (dialog, which) -> {
+                                        shareOrKey.setText(discovered);
+                                        connect.performClick();
+                                    }).create();
+                            trust.show();
+                        });
+                    });
+                    return;
+                }
                 try { fingerprint = SftpStorage.fingerprint(endpoint); }
                 catch (IllegalArgumentException invalid) {
                     shareOrKey.setError(getString(R.string.sftp_fingerprint_invalid));
@@ -159,6 +204,8 @@ public final class RemoteStorageActivity extends Activity {
             }
             char[] secret = new char[input.length()];
             input.getChars(0, input.length(), secret, 0);
+            var profile = profiles.snapshot(hostname, number, username, endpoint, domainName, 0, secret,
+                    selectedIdentity == null ? "" : selectedIdentity.toString());
             input.clear();
             busy = true;
             connect.setEnabled(false);
@@ -186,6 +233,7 @@ public final class RemoteStorageActivity extends Activity {
                                 : SftpStorage.connect(hostname, remotePort, username, secret, key, identityBytes);
                         listing = connection.list("");
                     }
+                    profiles.save(profile);
                 } catch (SftpStorage.KeyMismatch rejected) {
                     result = R.string.sftp_key_mismatch;
                 } catch (IOException | RuntimeException | LinkageError failure) {
@@ -279,7 +327,12 @@ public final class RemoteStorageActivity extends Activity {
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) { closeAsync(opened); return; }
                     ssh = null;
-                    RemoteDocumentsProvider.show(this, serverLabel, opened, session);
+                    try {
+                        RemoteDocumentsProvider.show(this, serverLabel, opened, session);
+                    } catch (RuntimeException failure) {
+                        busy = false;
+                        feedback.setText(R.string.ssh_files_failed);
+                    }
                 });
             } catch (IOException | RuntimeException failure) {
                 if (channel != null) channel.close();
@@ -293,7 +346,7 @@ public final class RemoteStorageActivity extends Activity {
 
     private void openTerminal() {
         if (ssh == null || !ssh.isConnected()) {
-            new AlertDialog.Builder(this).setMessage(R.string.ssh_disconnected).setPositiveButton(R.string.ok, null).show();
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.ssh_disconnected).setPositiveButton(R.string.ok, null).show();
             return;
         }
         if (terminal == null || terminal.ended()) {
@@ -325,7 +378,10 @@ public final class RemoteStorageActivity extends Activity {
         var tools = new LinearLayout(this);
         tools.setGravity(Gravity.CENTER_VERTICAL);
         tools.addView(search, new LinearLayout.LayoutParams(0, -2, 1));
-        tools.addView(icon("▦", R.string.view_mode, () -> { if (!busy) files.toggleLayout(); }));
+        tools.addView(icon("⇅", R.string.sort, this::chooseSort));
+        filterButton = icon("≡", R.string.filter_label, this::chooseFilter);
+        tools.addView(filterButton);
+        tools.addView(icon("▦", R.string.view_mode, () -> { if (!busy) files.chooseLayout(true); }));
         selectAll = icon("☑", R.string.select_all, () -> { if (!busy) files.toggleAll(); });
         tools.addView(selectAll);
         selectionActions = icon("⋮", R.string.browser_selection_actions, this::selectedActions);
@@ -348,13 +404,47 @@ public final class RemoteStorageActivity extends Activity {
     }
 
     private void showEntries(List<RemoteStorage.Entry> listing) {
-        entries = listing.stream().sorted(Comparator.comparing((RemoteStorage.Entry entry) -> !entry.directory())
-                .thenComparing(RemoteStorage.Entry::name, String.CASE_INSENSITIVE_ORDER)).toList();
+        this.listing = listing;
+        Comparator<RemoteStorage.Entry> byName = Comparator.comparing(RemoteStorage.Entry::name, String.CASE_INSENSITIVE_ORDER);
+        Comparator<RemoteStorage.Entry> order = switch (sort) {
+            case 1 -> Comparator.comparingLong(RemoteStorage.Entry::size);
+            case 2 -> Comparator.comparingLong(RemoteStorage.Entry::modified);
+            case 3 -> Comparator.comparing(entry -> java.util.Objects.toString(remoteMime(entry), ""));
+            default -> byName;
+        };
+        if (descending) order = order.reversed();
+        entries = listing.stream().filter(entry -> FileViewOptions.matches(filter, entry.directory(),
+                filter >= 2 ? remoteMime(entry) : null)).sorted(Comparator.comparing((RemoteStorage.Entry entry) -> !entry.directory())
+                .thenComparing(entry -> sort == 1 && entry.size() < 0 || sort == 2 && entry.modified() <= 0)
+                .thenComparing(order).thenComparing(byName)).toList();
+        FileViewOptions.filterState(filterButton, filter, palette);
         files.submit(entries);
         location.setText(getString(R.string.remote_location, serverLabel, folder));
-        status.setText(entries.isEmpty() ? R.string.no_items : R.string.remote_connected);
+        status.setText(listingStatus());
         if (rememberScroll()) scroll.restore(folder, files.list(), index -> entries.get(index).name());
         else files.list().setSelection(0);
+    }
+
+    private void chooseSort() {
+        if (busy) return;
+        FileViewOptions.sort(this, palette, true, FileViewOptions.SORT_FIELDS, sort, descending, option -> {
+            if (rememberScroll()) scroll.save(folder, files.list(), index -> entries.get(index).name());
+            sort = option / 2;
+            descending = (option & 1) != 0;
+            showEntries(listing);
+        });
+    }
+
+    private void chooseFilter() {
+        if (busy) return;
+        FileViewOptions.filter(this, palette, true, filter, option -> {
+            filter = option;
+            showEntries(listing);
+        });
+    }
+
+    private int listingStatus() {
+        return listing.isEmpty() ? R.string.no_items : entries.isEmpty() ? R.string.no_matches : R.string.remote_connected;
     }
 
     private boolean rememberScroll() {
@@ -379,7 +469,7 @@ public final class RemoteStorageActivity extends Activity {
             tabs.update(folder);
             showEntries(result);
             up.setEnabled(!folder.isEmpty());
-            if (inspect != null) entries.stream().filter(entry -> entry.name().equals(inspect))
+            if (inspect != null) result.stream().filter(entry -> entry.name().equals(inspect))
                     .findFirst().ifPresent(this::entryActions);
         });
     }
@@ -457,7 +547,7 @@ public final class RemoteStorageActivity extends Activity {
     }
 
     private void menu(String title, int[] labels, List<Runnable> commands) {
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(title), labels,
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(title), labels,
                 (dialog, which) -> commands.get(which).run()).setNegativeButton(R.string.cancel, null).show();
     }
 
@@ -469,7 +559,7 @@ public final class RemoteStorageActivity extends Activity {
     private void promptName(int title, String initial, Consumer<String> confirmed) {
         EditText input = field(R.string.sort_name, initial, InputType.TYPE_CLASS_TEXT);
         input.setSelectAllOnFocus(true);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(title).setView(input)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(title).setView(input)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -481,7 +571,7 @@ public final class RemoteStorageActivity extends Activity {
     }
 
     private void confirmDelete(List<Download> items) {
-        new AlertDialog.Builder(this).setTitle(R.string.delete).setMessage(getString(R.string.remote_delete_confirm, items.size()))
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.delete).setMessage(getString(R.string.remote_delete_confirm, items.size()))
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.delete, (dialog, which) ->
                         mutate(() -> {
                             for (var item : items) remote.deleteTree(item.path(), item.entry().directory());
@@ -546,7 +636,7 @@ public final class RemoteStorageActivity extends Activity {
                 .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, multiple).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         try { startActivityForResult(choose, request); return true; }
         catch (RuntimeException unavailable) {
-            new AlertDialog.Builder(this).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show();
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show();
             return false;
         }
     }
@@ -660,7 +750,7 @@ public final class RemoteStorageActivity extends Activity {
         if (busy) return;
         var cancelled = new AtomicBoolean();
         String base = folder;
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.search_recursive).setMessage(R.string.loading)
                 .setNegativeButton(R.string.cancel, (dialog, which) -> cancelled.set(true)).create();
         progress.setOnCancelListener(dialog -> cancelled.set(true));
         progress.show();
@@ -681,7 +771,7 @@ public final class RemoteStorageActivity extends Activity {
             } catch (android.os.OperationCanceledException stopped) { return null; }
             finally { runOnUiThread(progress::dismiss); }
         }, result -> {
-            status.setText(entries.isEmpty() ? R.string.no_items : R.string.remote_connected);
+            status.setText(listingStatus());
             if (result != null && !cancelled.get()) SearchDialogs.showResults(this, result, match -> {
                 if (match.entry().directory()) navigate(match.entry().id(), null);
                 else navigate(parent(match.entry().id()), match.entry().name());
@@ -757,6 +847,16 @@ public final class RemoteStorageActivity extends Activity {
     @Override public void onBackPressed() {
         if (!busy && !folder.isEmpty()) navigateUp();
         else if (!busy) super.onBackPressed();
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (files != null) files.refreshThumbnails();
+    }
+
+    @Override protected void onStop() {
+        if (thumbnails != null) thumbnails.clear();
+        super.onStop();
     }
 
     @Override protected void onDestroy() {

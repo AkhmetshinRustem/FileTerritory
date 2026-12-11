@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Képernyőképek tiltása</string>
+    <string name="disk_duplicates">Ismétlődő fájlok</string>
+    <string name="disk_compare">Vizsgálatok összehasonlítása</string>
+</resources>

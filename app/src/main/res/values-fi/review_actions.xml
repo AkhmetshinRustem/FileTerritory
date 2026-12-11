@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Valittujen tiedostojen koko: %1$s</string>
+    <string name="privacy_grant_consequence">Perutaanko lupa? Android voi pyytää käyttöoikeutta uudelleen.</string>
+    <string name="privacy_profile_consequence">Poistetaanko profiili ja tallennetut yhteystiedot?</string>
+</resources>

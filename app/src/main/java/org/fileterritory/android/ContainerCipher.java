@@ -43,7 +43,11 @@ enum ContainerCipher {
     int keyBytes() { return stages.length() * 64; }
 
     Decryptor decryptor(byte[] keys, int offset) throws GeneralSecurityException {
-        return new Decryptor(stages, keys, offset);
+        return new Decryptor(stages, keys, offset, false);
+    }
+
+    Decryptor encryptor(byte[] keys) throws GeneralSecurityException {
+        return new Decryptor(stages, keys, 0, true);
     }
 
     static final class Decryptor {
@@ -51,21 +55,32 @@ enum ContainerCipher {
         private final byte[] mask = new byte[512];
         private final byte[] whitened = new byte[512];
         private final byte[] tweakBlock = new byte[16];
+        private final boolean encrypt;
 
-        Decryptor(String stages, byte[] keys, int offset) throws GeneralSecurityException {
+        Decryptor(String stages, byte[] keys, int offset, boolean encrypt) throws GeneralSecurityException {
+            this.encrypt = encrypt;
             data = new Block[stages.length()];
             tweak = new Block[stages.length()];
             for (int stage = 0; stage < data.length; stage++) {
                 char cipher = stages.charAt(stage);
-                data[stage] = init(cipher, false, keys, offset + stage * 32);
+                data[stage] = init(cipher, encrypt, keys, offset + stage * 32);
                 tweak[stage] = init(cipher, true, keys, offset + (data.length + stage) * 32);
             }
         }
 
         void decrypt(byte[] bytes, int offset, long unit) throws GeneralSecurityException {
+            transform(bytes, offset, unit);
+        }
+
+        void encryptSector(byte[] bytes, long unit) throws GeneralSecurityException {
+            transform(bytes, 0, unit);
+        }
+
+        private void transform(byte[] bytes, int offset, long unit) throws GeneralSecurityException {
             int length = bytes.length - offset;
             try {
-                for (int stage = data.length - 1; stage >= 0; stage--) {
+                for (int step = 0; step < data.length; step++) {
+                    int stage = encrypt ? step : data.length - 1 - step;
                     Arrays.fill(tweakBlock, (byte) 0);
                     ByteBuffer.wrap(tweakBlock).order(ByteOrder.LITTLE_ENDIAN).putLong(unit);
                     tweak[stage].process(tweakBlock, 16, mask, 0);

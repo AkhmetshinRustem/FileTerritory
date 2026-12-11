@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_profiles">Opgeslagen verbindingen</string>
+    <string name="connection_save">Verbinding opslaan</string>
+</resources>

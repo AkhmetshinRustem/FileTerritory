@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">ਸਕ੍ਰੀਨਸ਼ਾਟ ਰੋਕੋ</string>
+    <string name="disk_duplicates">ਡੁਪਲੀਕੇਟ ਫ਼ਾਈਲਾਂ</string>
+    <string name="disk_compare">ਸਕੈਨਾਂ ਦੀ ਤੁਲਨਾ ਕਰੋ</string>
+</resources>

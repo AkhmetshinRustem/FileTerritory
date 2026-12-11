@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Dimensiunea selecției: %1$s</string>
+    <string name="privacy_grant_consequence">Revoci permisiunea? Android poate solicita din nou acces.</string>
+    <string name="privacy_profile_consequence">Ștergi profilul și datele salvate ale conexiunii?</string>
+</resources>

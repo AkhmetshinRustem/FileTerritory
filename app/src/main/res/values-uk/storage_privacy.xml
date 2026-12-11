@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Заборонити знімки екрана</string>
+    <string name="disk_duplicates">Дублікати файлів</string>
+    <string name="disk_compare">Порівняти сканування</string>
+</resources>

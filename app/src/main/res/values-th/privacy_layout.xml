@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">ระบบ</string>
+    <string name="privacy_session">เซสชันปัจจุบัน</string>
+    <string name="privacy_enabled">เปิด</string>
+    <string name="privacy_disabled">ปิด</string>
+    <string name="privacy_app_settings">การตั้งค่าแอป Android</string>
+</resources>

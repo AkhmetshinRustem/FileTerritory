@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Vald filstorlek: %1$s</string>
+    <string name="privacy_grant_consequence">Återkalla behörigheten? Android kan begära åtkomst igen.</string>
+    <string name="privacy_profile_consequence">Ta bort profilen och de sparade anslutningsuppgifterna?</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">حجم الملفات المحددة: %1$s</string>
+    <string name="privacy_grant_consequence">هل تريد إلغاء الإذن؟ قد يطلب Android الوصول مجددًا.</string>
+    <string name="privacy_profile_consequence">هل تريد حذف الملف الشخصي وبيانات الاتصال المحفوظة؟</string>
+</resources>

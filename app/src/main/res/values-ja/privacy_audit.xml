@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">プライバシー監査</string>
+    <string name="privacy_audit_scope">アプリデータの状態です。メモリの内容は検査しません。</string>
+    <string name="privacy_memory">使用中のJavaヒープ</string>
+    <string name="audit_clipboard">コピーリスト</string>
+    <string name="audit_listing">現在のフォルダー一覧</string>
+    <string name="audit_tabs">開いているタブ</string>
+    <string name="privacy_thumbnails">RAM内のサムネイル</string>
+    <string name="audit_remotes">ネットワークセッション</string>
+    <string name="audit_containers">マウント済みコンテナー</string>
+    <string name="audit_grants">保存したファイル権限</string>
+    <string name="privacy_cache">一時ファイル</string>
+    <string name="privacy_private_files">アプリの非公開ファイル</string>
+    <string name="privacy_system">他のアプリの不審な動作</string>
+    <string name="privacy_system_scope">Androidは設定を表示しますが、他のアプリの履歴は表示しません。これらの情報は監視の証拠ではありません。</string>
+    <string name="privacy_accessibility">有効なユーザー補助サービス</string>
+    <string name="privacy_adb">USBデバッグ</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Afmetingen</string>
+    <string name="property_duration">Duur</string>
+    <string name="property_title">Titel</string>
+    <string name="property_artist">Artiest</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Auteur</string>
+    <string name="property_preview_length">Tekens in het voorbeeld</string>
+    <string name="property_page_count">Aantal pagina’s</string>
+    <string name="property_current_page">Huidige pagina</string>
+</resources>

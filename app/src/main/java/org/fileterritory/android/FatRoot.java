@@ -11,7 +11,11 @@ import java.util.List;
 
 /** Bounded root directory traversal for FAT volumes with 512-byte sectors. */
 final class FatRoot {
-    record Entry(String name, boolean directory, long size, long cluster, boolean contiguous, long initialized) {
+    record Entry(String name, boolean directory, long size, long cluster, boolean contiguous, long initialized,
+            boolean readOnly) {
+        Entry(String name, boolean directory, long size, long cluster, boolean contiguous, long initialized) {
+            this(name, directory, size, cluster, contiguous, initialized, false);
+        }
         Entry(String name, boolean directory, long size, long cluster) {
             this(name, directory, size, cluster, false, size);
         }
@@ -21,7 +25,7 @@ final class FatRoot {
 
     private static final int LIMIT = 4096;
     private static final Charset SHORT_NAME_CHARSET = Charset.forName("IBM437");
-    private static final int[] LONG_NAME_OFFSETS = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
+    static final int[] LONG_NAME_OFFSETS = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
 
     static Listing read(byte[] boot, long volumeSectors, Sectors sectors)
             throws IOException, java.security.GeneralSecurityException {
@@ -110,6 +114,23 @@ final class FatRoot {
 
         @Override public long size() { return entry.size(); }
 
+        long sectorAt(long fileOffset, Sectors sectors) throws IOException, java.security.GeneralSecurityException {
+            if (fileOffset < 0 || fileOffset >= entry.initialized()) throw new IOException("Offset outside initialized data");
+            long index = fileOffset / clusterBytes;
+            long cluster = entry.contiguous() ? entry.cluster() + index
+                    : Integer.toUnsignedLong(clusterAt((int) index, sectors));
+            if (cluster < 2 || cluster > volume.clusters() + 1 || cluster >= reservedCluster(volume.type())) {
+                throw new IOException("Invalid media cluster");
+            }
+            return volume.dataStart() + (cluster - 2) * volume.perCluster() + fileOffset % clusterBytes / 512;
+        }
+
+        void validateChainEnd(Sectors sectors) throws IOException, java.security.GeneralSecurityException {
+            if (!entry.contiguous() && needed > 0
+                    && volume.next(Integer.toUnsignedLong(clusterAt(needed - 1, sectors)), sectors)
+                    < reservedCluster(volume.type()) + 8) throw new IOException("FAT chain does not match file size");
+        }
+
         @Override public int readAt(long position, byte[] destination, int offset, int count, Sectors sectors)
                 throws IOException, java.security.GeneralSecurityException {
             if (position < 0 || offset < 0 || count < 0 || offset > destination.length - count) {
@@ -126,14 +147,8 @@ final class FatRoot {
                     Arrays.fill(destination, offset + written, offset + limit, (byte) 0);
                     return limit;
                 }
-                long index = fileOffset / clusterBytes;
-                long cluster = entry.contiguous() ? entry.cluster() + index : Integer.toUnsignedLong(clusterAt((int) index, sectors));
-                if (cluster < 2 || cluster > volume.clusters() + 1 || cluster >= reservedCluster(volume.type())) {
-                    throw new IOException("Invalid media cluster");
-                }
-                int withinCluster = (int) (fileOffset % clusterBytes);
-                long sector = volume.dataStart() + (cluster - 2) * volume.perCluster() + withinCluster / 512;
-                int withinSector = withinCluster % 512;
+                long sector = sectorAt(fileOffset, sectors);
+                int withinSector = (int) (fileOffset % 512);
                 byte[] page = sectors.read(sector);
                 try {
                     int copied = (int) Math.min(Math.min(limit - written, 512 - withinSector),
@@ -203,7 +218,7 @@ final class FatRoot {
         }
     }
 
-    private static Geometry geometry(byte[] boot, long volumeSectors) throws IOException {
+    static Geometry geometry(byte[] boot, long volumeSectors) throws IOException {
         ByteBuffer bpb = littleEndian(boot);
         if (bpb.getShort(510) != (short) 0xaa55 || u16(bpb, 11) != 512
                 || (boot[0] != (byte) 0xeb && boot[0] != (byte) 0xe9)) return null;
@@ -279,7 +294,7 @@ final class FatRoot {
         }
     }
 
-    private static final class Directory {
+    static final class Directory {
         final List<Entry> entries = new ArrayList<>();
         final boolean fat32;
         Directory(boolean fat32) { this.fat32 = fat32; }
@@ -314,7 +329,8 @@ final class FatRoot {
                     }
                     long cluster = u16(bytes, offset + 26);
                     if (fat32) cluster |= (long) (u16(bytes, offset + 20) & 0xfff) << 16;
-                    entries.add(new Entry(name, (attr & 16) != 0, u32(bytes, offset + 28), cluster));
+                    long size = u32(bytes, offset + 28);
+                    entries.add(new Entry(name, (attr & 16) != 0, size, cluster, false, size, (attr & 1) != 0));
                 }
                 return false;
             } finally {

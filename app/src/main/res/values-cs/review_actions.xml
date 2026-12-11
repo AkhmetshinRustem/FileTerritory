@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Velikost výběru: %1$s</string>
+    <string name="privacy_grant_consequence">Odebrat oprávnění? Android může přístup znovu vyžádat.</string>
+    <string name="privacy_profile_consequence">Smazat profil a uložené údaje připojení?</string>
+</resources>

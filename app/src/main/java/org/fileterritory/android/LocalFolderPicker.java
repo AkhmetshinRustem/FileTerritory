@@ -103,7 +103,7 @@ final class LocalFolderPicker {
                 return row;
             }
         };
-        dialog = new AlertDialog.Builder(owner).setCustomTitle(heading)
+        dialog = new CaptureProtection.DialogBuilder(owner).setCustomTitle(heading)
                 .setAdapter(rows, null).setPositiveButton(R.string.add_current_folder, null)
                 .setNeutralButton(R.string.back, null).setNegativeButton(R.string.cancel, null).create();
         dialog.show();

@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">ممیزی حریم خصوصی</string>
+    <string name="privacy_audit_scope">وضعیت داده‌های برنامه. محتوای حافظه بررسی نمی‌شود.</string>
+    <string name="privacy_memory">هیپ Java استفاده‌شده</string>
+    <string name="audit_clipboard">فهرست کپی</string>
+    <string name="audit_listing">فهرست پوشهٔ فعلی</string>
+    <string name="audit_tabs">زبانه‌های باز</string>
+    <string name="privacy_thumbnails">تصاویر بندانگشتی در RAM</string>
+    <string name="audit_remotes">نشست‌های شبکه</string>
+    <string name="audit_containers">محفظه‌های متصل</string>
+    <string name="audit_grants">مجوزهای فایل ذخیره‌شده</string>
+    <string name="privacy_cache">فایل‌های موقت</string>
+    <string name="privacy_private_files">فایل‌های خصوصی</string>
+    <string name="privacy_system">فعالیت مشکوک برنامه‌های دیگر</string>
+    <string name="privacy_system_scope">Android تنظیمات را نشان می‌دهد، نه تاریخچهٔ سایر برنامه‌ها. این نشانه‌ها مدرک نظارت نیستند.</string>
+    <string name="privacy_accessibility">سرویس‌های دسترس‌پذیری فعال</string>
+    <string name="privacy_adb">اشکال‌زدایی USB</string>
+</resources>

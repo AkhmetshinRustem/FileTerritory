@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">บล็อกการจับภาพหน้าจอ</string>
+    <string name="disk_duplicates">ไฟล์ซ้ำ</string>
+    <string name="disk_compare">เปรียบเทียบผลการสแกน</string>
+</resources>

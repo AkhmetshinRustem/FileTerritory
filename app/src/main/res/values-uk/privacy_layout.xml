@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Система</string>
+    <string name="privacy_session">Поточний сеанс</string>
+    <string name="privacy_enabled">Увімкнено</string>
+    <string name="privacy_disabled">Вимкнено</string>
+    <string name="privacy_app_settings">Налаштування програм Android</string>
+</resources>

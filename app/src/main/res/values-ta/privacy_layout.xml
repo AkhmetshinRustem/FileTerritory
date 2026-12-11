@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">அமைப்பு</string>
+    <string name="privacy_session">தற்போதைய அமர்வு</string>
+    <string name="privacy_enabled">இயக்கப்பட்டுள்ளது</string>
+    <string name="privacy_disabled">முடக்கப்பட்டுள்ளது</string>
+    <string name="privacy_app_settings">Android செயலி அமைப்புகள்</string>
+</resources>

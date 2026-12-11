@@ -35,6 +35,7 @@ public final class PdfViewerActivity extends Activity {
     private TextView status;
     private Button previous, next, counter, zoomOut, zoomIn, rotate, export, edit;
     private int pages, index;
+    private int pageWidth, pageHeight;
     private boolean busy;
     private record Conversion(PdfOcr.Language language, boolean fullOcr) {}
     private Conversion pending;
@@ -44,7 +45,6 @@ public final class PdfViewerActivity extends Activity {
         super.onCreate(state);
         var uri = getIntent().getData();
         if (uri == null) { finish(); return; }
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         var stage = new MediaStage(this, getWindow(), this::finish);
         stage.title.setText(getIntent().getStringExtra("name"));
         export = stage.control("↓", R.string.pdf_to_docx, this::chooseOcr);
@@ -53,6 +53,15 @@ public final class PdfViewerActivity extends Activity {
                 .setData(uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 .putExtra("name", getIntent().getStringExtra("name")).putExtra("page", index)));
         stage.header.addView(edit);
+        stage.header.addView(stage.control("info", R.string.properties, () -> ItemProperties.showFile(this, uri,
+                getIntent().getStringExtra("name"), info -> {
+                    if (pages > 0) info.add(R.string.property_page_count,
+                            java.text.NumberFormat.getIntegerInstance().format(pages));
+                    if (pageWidth > 0 && pageHeight > 0) {
+                        info.add(R.string.property_current_page, getString(R.string.pdf_page, index + 1, pages));
+                        info.add(R.string.property_dimensions, getString(R.string.property_pdf_points, pageWidth, pageHeight));
+                    }
+                })));
         previous = stage.control("‹", R.string.pdf_previous, () -> showPage(index - 1));
         next = stage.control("›", R.string.pdf_next, () -> showPage(index + 1));
         counter = UiControls.text(this, "", Color.WHITE, Color.TRANSPARENT, Color.WHITE, this::jump);
@@ -136,7 +145,11 @@ public final class PdfViewerActivity extends Activity {
         updateControls();
         worker.execute(() -> {
             Bitmap rendered = null;
+            int pointsWide = 0;
+            int pointsHigh = 0;
             try (PdfRenderer.Page source = renderer.openPage(requested)) {
+                pointsWide = source.getWidth();
+                pointsHigh = source.getHeight();
                 float scale = Math.min(4, 2560f / Math.max(source.getWidth(), source.getHeight()));
                 int width = Math.max(1, Math.round(source.getWidth() * scale));
                 int height = Math.max(1, Math.round(source.getHeight() * scale));
@@ -148,6 +161,8 @@ public final class PdfViewerActivity extends Activity {
                 rendered = null;
             }
             Bitmap result = rendered;
+            int resultWidth = pointsWide;
+            int resultHeight = pointsHigh;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) {
                     if (result != null) result.recycle();
@@ -158,6 +173,8 @@ public final class PdfViewerActivity extends Activity {
                     showError();
                 } else {
                     index = requested;
+                    pageWidth = resultWidth;
+                    pageHeight = resultHeight;
                     page.show(result);
                     page.setContentDescription(getString(R.string.pdf_page, index + 1, pages));
                     status.setVisibility(View.GONE);
@@ -195,7 +212,7 @@ public final class PdfViewerActivity extends Activity {
         number.setSingleLine(true);
         number.setSelectAllOnFocus(true);
         number.setText(Integer.toString(index + 1));
-        var dialog = new AlertDialog.Builder(this).setTitle(R.string.pdf_jump)
+        var dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.pdf_jump)
                 .setMessage(getString(R.string.pdf_page_range, pages)).setView(number)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
         dialog.show();
@@ -212,7 +229,7 @@ public final class PdfViewerActivity extends Activity {
     private void chooseOcr() {
         if (busy || pending != null || pages == 0) return;
         if (pages > PdfOcr.PAGE_LIMIT) {
-            new AlertDialog.Builder(this).setMessage(getString(R.string.pdf_ocr_limit, PdfOcr.PAGE_LIMIT))
+            new CaptureProtection.DialogBuilder(this).setMessage(getString(R.string.pdf_ocr_limit, PdfOcr.PAGE_LIMIT))
                     .setPositiveButton(R.string.ok, null).show();
             return;
         }
@@ -242,7 +259,7 @@ public final class PdfViewerActivity extends Activity {
         var note = new TextView(this);
         note.setText(R.string.pdf_ocr_layout_note);
         form.addView(note);
-        new AlertDialog.Builder(this).setTitle(R.string.pdf_to_docx).setView(form)
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.pdf_to_docx).setView(form)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.save, (dialog, action) -> {
                     pending = new Conversion(choices[language.getSelectedItemPosition()], all.isChecked());
                     String name = getIntent().getStringExtra("name");
@@ -311,7 +328,7 @@ public final class PdfViewerActivity extends Activity {
     }
 
     private void conversionResult(int message) {
-        new AlertDialog.Builder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
+        new CaptureProtection.DialogBuilder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {

@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Privacy audit</string>
+    <string name="privacy_audit_scope">Snapshot of app data. Sizes are logical. The audit does not inspect heap contents.</string>
+    <string name="privacy_memory">Used Java heap</string>
+    <string name="audit_clipboard">Items in copy list</string>
+    <string name="audit_listing">Items in visible folder list</string>
+    <string name="audit_tabs">Open tabs</string>
+    <string name="privacy_thumbnails">Thumbnails in RAM</string>
+    <string name="audit_remotes">Mounted network sessions</string>
+    <string name="audit_containers">Mounted containers</string>
+    <string name="audit_grants">Persisted file grants</string>
+    <string name="privacy_cache">Temporary files on disk</string>
+    <string name="privacy_private_files">Private app files</string>
+    <string name="privacy_system">Suspicious activity in other apps</string>
+    <string name="privacy_system_scope">Android exposes settings here, not a history of other apps. These signals do not establish surveillance.</string>
+    <string name="privacy_accessibility">Enabled accessibility services</string>
+    <string name="privacy_adb">USB debugging</string>
+</resources>

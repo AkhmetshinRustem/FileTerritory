@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Ekran görüntülerini engelle</string>
+    <string name="disk_duplicates">Yinelenen dosyalar</string>
+    <string name="disk_compare">Taramaları karşılaştır</string>
+</resources>

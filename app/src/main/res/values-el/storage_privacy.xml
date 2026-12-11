@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Αποκλεισμός στιγμιοτύπων οθόνης</string>
+    <string name="disk_duplicates">Διπλότυπα αρχεία</string>
+    <string name="disk_compare">Σύγκριση σαρώσεων</string>
+</resources>

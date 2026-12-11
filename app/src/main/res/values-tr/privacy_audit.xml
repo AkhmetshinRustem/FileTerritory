@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Gizlilik denetimi</string>
+    <string name="privacy_audit_scope">Uygulama verilerinin durumu. Bellek içeriği incelenmez.</string>
+    <string name="privacy_memory">Kullanılan Java belleği</string>
+    <string name="audit_clipboard">Kopyalama listesi</string>
+    <string name="audit_listing">Geçerli klasör listesi</string>
+    <string name="audit_tabs">Açık sekmeler</string>
+    <string name="privacy_thumbnails">RAM’deki küçük resimler</string>
+    <string name="audit_remotes">Ağ oturumları</string>
+    <string name="audit_containers">Bağlı kapsayıcılar</string>
+    <string name="audit_grants">Saklanan dosya izinleri</string>
+    <string name="privacy_cache">Geçici dosyalar</string>
+    <string name="privacy_private_files">Özel dosyalar</string>
+    <string name="privacy_system">Diğer uygulamaların şüpheli etkinliği</string>
+    <string name="privacy_system_scope">Android ayarları gösterir, diğer uygulamaların geçmişini göstermez. Bu işaretler izlemeyi kanıtlamaz.</string>
+    <string name="privacy_accessibility">Etkin erişilebilirlik hizmetleri</string>
+    <string name="privacy_adb">USB hata ayıklama</string>
+</resources>

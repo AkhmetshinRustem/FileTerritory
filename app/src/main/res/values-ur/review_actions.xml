@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">منتخب فائلوں کا حجم: %1$s</string>
+    <string name="privacy_grant_consequence">اجازت واپس لیں؟ Android دوبارہ رسائی مانگ سکتا ہے۔</string>
+    <string name="privacy_profile_consequence">پروفائل اور محفوظ کنکشن کی معلومات حذف کریں؟</string>
+</resources>

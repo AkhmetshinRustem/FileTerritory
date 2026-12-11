@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Laki ng napiling file: %1$s</string>
+    <string name="privacy_grant_consequence">Alisin ang pahintulot? Maaaring humingi muli ng access ang Android.</string>
+    <string name="privacy_profile_consequence">Tanggalin ang profile at naka-save na detalye ng koneksyon?</string>
+</resources>

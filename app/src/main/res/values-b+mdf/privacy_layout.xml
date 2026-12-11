@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Система</string>
+    <string name="privacy_session">Тейнень сеанс</string>
+    <string name="privacy_enabled">Кундаф</string>
+    <string name="privacy_disabled">Петнеф</string>
+    <string name="privacy_app_settings">Android приложениянь настройкат</string>
+</resources>

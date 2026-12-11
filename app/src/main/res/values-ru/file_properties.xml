@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Размеры</string>
+    <string name="property_duration">Длительность</string>
+    <string name="property_title">Заголовок</string>
+    <string name="property_artist">Исполнитель</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Символов в предпросмотре</string>
+    <string name="property_page_count">Количество страниц</string>
+    <string name="property_current_page">Текущая страница</string>
+</resources>

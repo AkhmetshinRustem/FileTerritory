@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">시스템</string>
+    <string name="privacy_session">현재 세션</string>
+    <string name="privacy_enabled">켜짐</string>
+    <string name="privacy_disabled">꺼짐</string>
+    <string name="privacy_app_settings">Android 앱 설정</string>
+</resources>

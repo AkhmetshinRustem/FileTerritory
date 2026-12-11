@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">ابعاد</string>
+    <string name="property_duration">مدت</string>
+    <string name="property_title">عنوان</string>
+    <string name="property_artist">هنرمند</string>
+    <string name="property_album">آلبوم</string>
+    <string name="property_author">نویسنده</string>
+    <string name="property_preview_length">تعداد نویسه‌های پیش‌نمایش</string>
+    <string name="property_page_count">تعداد صفحات</string>
+    <string name="property_current_page">صفحهٔ فعلی</string>
+</resources>

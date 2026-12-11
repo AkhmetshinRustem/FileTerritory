@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">システム</string>
+    <string name="privacy_session">現在のセッション</string>
+    <string name="privacy_enabled">有効</string>
+    <string name="privacy_disabled">無効</string>
+    <string name="privacy_app_settings">Androidアプリ設定</string>
+</resources>

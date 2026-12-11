@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">निवडलेल्या फाइलचा आकार: %1$s</string>
+    <string name="privacy_grant_consequence">परवानगी रद्द करायची? Android पुन्हा प्रवेश मागू शकतो.</string>
+    <string name="privacy_profile_consequence">प्रोफाइल आणि जतन केलेली कनेक्शन माहिती हटवायची?</string>
+</resources>

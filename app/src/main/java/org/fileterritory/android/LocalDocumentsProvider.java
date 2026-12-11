@@ -20,6 +20,11 @@ public final class LocalDocumentsProvider extends DocumentsProvider {
         return split < 0 ? id : id.substring(0, split);
     }
 
+    static boolean sameVolume(android.net.Uri source, android.net.Uri destination) {
+        return volumeId(DocumentsContract.getDocumentId(source)).equals(
+                volumeId(DocumentsContract.getDocumentId(destination)));
+    }
+
     private File root(String volume) throws IOException {
         File root = StorageVolumes.root(getContext(), volume);
         if (root == null) throw new FileNotFoundException("Storage unavailable");
@@ -104,6 +109,7 @@ public final class LocalDocumentsProvider extends DocumentsProvider {
         File volumeRoot = mountedRoot(volume);
         MatrixCursor rows = new MatrixCursor(projection == null ? DOCUMENT_COLUMNS : projection);
         for (File file : files) {
+            if (java.nio.file.Files.isSymbolicLink(file.toPath())) continue;
             try { include(rows, file, volume, volumeRoot); }
             catch (FileNotFoundException ignored) { }
         }

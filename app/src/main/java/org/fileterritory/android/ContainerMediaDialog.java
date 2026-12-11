@@ -28,6 +28,7 @@ final class ContainerMediaDialog {
     void show(Runnable closed) {
         dialog = MediaStage.privateDialog(activity);
         playback = new PlaybackScreen(activity, dialog.getWindow(), entry.name(), video, true, dialog::dismiss);
+        playback.setFileSize(entry.size());
         dialog.setContentView(playback.stage);
         dialog.setOnKeyListener((dialog, key, event) -> key == KeyEvent.KEYCODE_BACK
                 && event.getAction() == KeyEvent.ACTION_UP && playback.exitFullscreen());
@@ -47,7 +48,10 @@ final class ContainerMediaDialog {
                     return;
                 }
                 if (opened == null) playback.fail();
-                else playback.open(opened);
+                else {
+                    playback.open(opened);
+                    worker.execute(() -> playback.readContainerMetadata(session, entry));
+                }
             });
         });
     }

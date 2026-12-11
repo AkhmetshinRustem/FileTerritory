@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Памеры</string>
+    <string name="property_duration">Працягласць</string>
+    <string name="property_title">Загаловак</string>
+    <string name="property_artist">Выканаўца</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Аўтар</string>
+    <string name="property_preview_length">Сімвалаў у папярэднім праглядзе</string>
+    <string name="property_page_count">Колькасць старонак</string>
+    <string name="property_current_page">Бягучая старонка</string>
+</resources>

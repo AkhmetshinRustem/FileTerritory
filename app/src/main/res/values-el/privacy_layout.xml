@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Σύστημα</string>
+    <string name="privacy_session">Τρέχουσα συνεδρία</string>
+    <string name="privacy_enabled">Ενεργή</string>
+    <string name="privacy_disabled">Ανενεργή</string>
+    <string name="privacy_app_settings">Ρυθμίσεις εφαρμογών Android</string>
+</resources>

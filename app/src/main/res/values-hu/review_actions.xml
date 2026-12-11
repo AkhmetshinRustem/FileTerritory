@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Kijelölt fájlok mérete: %1$s</string>
+    <string name="privacy_grant_consequence">Visszavonja az engedélyt? Az Android újra hozzáférést kérhet.</string>
+    <string name="privacy_profile_consequence">Törli a profilt és a mentett kapcsolati adatokat?</string>
+</resources>

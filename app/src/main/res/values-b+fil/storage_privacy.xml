@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">I-block ang mga screenshot</string>
+    <string name="disk_duplicates">Mga dobleng file</string>
+    <string name="disk_compare">Paghambingin ang mga scan</string>
+</resources>

@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Sistem</string>
+    <string name="privacy_session">Sesi semasa</string>
+    <string name="privacy_enabled">Dihidupkan</string>
+    <string name="privacy_disabled">Dimatikan</string>
+    <string name="privacy_app_settings">Tetapan apl Android</string>
+</resources>

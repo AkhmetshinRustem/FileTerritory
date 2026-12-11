@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Kích thước tệp đã chọn: %1$s</string>
+    <string name="privacy_grant_consequence">Thu hồi quyền? Android có thể yêu cầu cấp lại quyền truy cập.</string>
+    <string name="privacy_profile_consequence">Xóa hồ sơ và thông tin kết nối đã lưu?</string>
+</resources>

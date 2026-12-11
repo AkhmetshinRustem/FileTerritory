@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">系統</string>
+    <string name="privacy_session">目前工作階段</string>
+    <string name="privacy_enabled">已開啟</string>
+    <string name="privacy_disabled">已關閉</string>
+    <string name="privacy_app_settings">Android 應用程式設定</string>
+</resources>

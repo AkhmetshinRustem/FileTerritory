@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Құпиялылық аудиті</string>
+    <string name="privacy_audit_scope">Қолданба деректерінің күйі. Жад мазмұны тексерілмейді.</string>
+    <string name="privacy_memory">Пайдаланылған Java жады</string>
+    <string name="audit_clipboard">Көшіру тізімі</string>
+    <string name="audit_listing">Ағымдағы бума тізімі</string>
+    <string name="audit_tabs">Ашық қойындылар</string>
+    <string name="privacy_thumbnails">Жедел жадтағы нобайлар</string>
+    <string name="audit_remotes">Желі сеанстары</string>
+    <string name="audit_containers">Тіркелген контейнерлер</string>
+    <string name="audit_grants">Сақталған файл рұқсаттары</string>
+    <string name="privacy_cache">Уақытша файлдар</string>
+    <string name="privacy_private_files">Жеке файлдар</string>
+    <string name="privacy_system">Басқа қолданбалардың күдікті әрекеттері</string>
+    <string name="privacy_system_scope">Android реттеулерді көрсетеді, басқа қолданбалардың тарихын көрсетпейді. Бұл белгілер бақылауды дәлелдемейді.</string>
+    <string name="privacy_accessibility">Қосылған арнайы мүмкіндіктер</string>
+    <string name="privacy_adb">USB жөндеуі</string>
+</resources>

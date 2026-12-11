@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Хосусыйлык аудиты</string>
+    <string name="privacy_audit_scope">Кушымта мәгълүматы торышы. Хәтер эчтәлеге тикшерелми.</string>
+    <string name="privacy_memory">Кулланылган Java хәтере</string>
+    <string name="audit_clipboard">Күчерү исемлеге</string>
+    <string name="audit_listing">Хәзерге папка исемлеге</string>
+    <string name="audit_tabs">Ачык кыстыргычлар</string>
+    <string name="privacy_thumbnails">RAM-дагы эскизлар</string>
+    <string name="audit_remotes">Челтәр сеанслары</string>
+    <string name="audit_containers">Тоташтырылган контейнерлар</string>
+    <string name="audit_grants">Сакланган файл рөхсәтләре</string>
+    <string name="privacy_cache">Вакытлы файллар</string>
+    <string name="privacy_private_files">Шәхси файллар</string>
+    <string name="privacy_system">Башка кушымталарның шикле эшчәнлеге</string>
+    <string name="privacy_system_scope">Android башка кушымталар тарихын түгел, көйләүләрне күрсәтә. Бу билгеләр күзәтүне расламый.</string>
+    <string name="privacy_accessibility">Кабызылган мөмкинлек хезмәтләре</string>
+    <string name="privacy_adb">USB төзәтү</string>
+</resources>

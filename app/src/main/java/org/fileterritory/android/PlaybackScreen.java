@@ -33,6 +33,10 @@ final class PlaybackScreen implements AutoCloseable {
     private interface Input { void configure(MediaPlayer player) throws IOException; }
     private final Activity activity;
     private final boolean video;
+    private final String fileName;
+    private Uri fileUri;
+    private long fileSize = -1;
+    private String mediaTitle, artistName, albumName, bitrate;
     private final boolean rotateFullscreen;
     private final AudioManager audio;
     private final AudioAttributes attributes;
@@ -62,6 +66,7 @@ final class PlaybackScreen implements AutoCloseable {
     PlaybackScreen(Activity activity, Window window, String title, boolean video, boolean secure, Runnable close) {
         this.activity = activity;
         this.video = video;
+        fileName = title == null ? activity.getString(R.string.property_file) : title;
         var settings = activity.getSharedPreferences("settings", 0);
         autoStartPending = settings.getBoolean(video ? "video_autoplay" : "audio_autoplay", true);
         repeat = video && settings.getBoolean("video_repeat", true);
@@ -81,6 +86,7 @@ final class PlaybackScreen implements AutoCloseable {
         if (fullscreen != null) stage.header.addView(fullscreen);
         playbackOptions = stage.control("⋮", R.string.media_playback_options, this::showOptions);
         stage.header.addView(playbackOptions);
+        stage.header.addView(stage.control("info", R.string.properties, this::showProperties));
         status = new TextView(activity);
         status.setTextColor(Color.WHITE);
         status.setGravity(Gravity.CENTER);
@@ -88,7 +94,7 @@ final class PlaybackScreen implements AutoCloseable {
         status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
         if (video) {
             surface = new VideoSurface(activity);
-            surface.setSecure(secure);
+
             surface.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
             stage.content.addView(surface, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
             surface.getHolder().addCallback(new SurfaceHolder.Callback() {
@@ -251,6 +257,7 @@ final class PlaybackScreen implements AutoCloseable {
     }
 
     void open(Uri uri) {
+        fileUri = uri;
         if (RemoteDocumentsProvider.isRemote(uri)) {
             new Thread(() -> {
                 try {
@@ -258,7 +265,8 @@ final class PlaybackScreen implements AutoCloseable {
                     if (source == null) throw new IOException("Media source unavailable");
                     if (!video) {
                         try (var reader = new android.media.MediaMetadataRetriever()) {
-                            reader.setDataSource(source.getFileDescriptor());
+                            if (source.getLength() < 0) reader.setDataSource(source.getFileDescriptor());
+                            else reader.setDataSource(source.getFileDescriptor(), source.getStartOffset(), source.getLength());
                             showMetadata(reader);
                         } catch (IOException | RuntimeException ignored) {}
                     }
@@ -272,7 +280,7 @@ final class PlaybackScreen implements AutoCloseable {
             }, "network-media").start();
             return;
         }
-        if (!video) new Thread(() -> {
+        new Thread(() -> {
             try (var reader = new android.media.MediaMetadataRetriever()) {
                 reader.setDataSource(activity, uri);
                 showMetadata(reader);
@@ -294,7 +302,8 @@ final class PlaybackScreen implements AutoCloseable {
         String title = reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_TITLE);
         String artist = reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ARTIST);
         String album = reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM);
-        byte[] picture = reader.getEmbeddedPicture();
+        String mediaRate = reader.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_BITRATE);
+        byte[] picture = video ? null : reader.getEmbeddedPicture();
         android.graphics.Bitmap cover = null;
         if (picture != null && picture.length <= 8_000_000) {
             var options = new android.graphics.BitmapFactory.Options();
@@ -307,6 +316,11 @@ final class PlaybackScreen implements AutoCloseable {
         var artwork = cover;
         activity.runOnUiThread(() -> {
             if (closed) { if (artwork != null) artwork.recycle(); return; }
+            mediaTitle = title;
+            artistName = artist;
+            albumName = album;
+            bitrate = mediaRate;
+            if (video) return;
             if (artwork != null) { trackCover.setImageBitmap(artwork); trackCover.setVisibility(View.VISIBLE); }
             if (title != null && !title.isBlank()) trackTitle.setText(title);
             var info = new java.util.ArrayList<String>();
@@ -314,6 +328,38 @@ final class PlaybackScreen implements AutoCloseable {
             if (album != null && !album.isBlank()) info.add(album);
             trackDetails.setText(android.text.TextUtils.join("\n", info));
         });
+    }
+
+    void setFileSize(long size) { fileSize = size; }
+
+    private void showProperties() {
+        if (closed) return;
+        int duration = ready ? player.getDuration() : 0;
+        int width = ready && video ? player.getVideoWidth() : 0;
+        int height = ready && video ? player.getVideoHeight() : 0;
+        ItemProperties.showFile(activity, fileUri, fileName, info -> {
+            info.fileSize(fileSize);
+            if (duration > 0) info.add(R.string.property_duration, PlaybackTimeline.format(duration));
+            if (width > 0 && height > 0) info.add(R.string.property_dimensions,
+                    activity.getString(R.string.photo_dimensions, width, height));
+            info.addIfPresent(R.string.property_title, mediaTitle);
+            info.addIfPresent(R.string.property_artist, artistName);
+            info.addIfPresent(R.string.property_album, albumName);
+            if (bitrate != null) {
+                try {
+                    long kbps = Math.round(Long.parseLong(bitrate) / 1000d);
+                    if (kbps > 0) info.add(R.string.converter_bitrate, activity.getString(R.string.converter_kbps, kbps));
+                } catch (NumberFormatException ignored) { /* Optional metadata. */ }
+            }
+        });
+    }
+
+    void readContainerMetadata(ContainerHeader.Session session, FatRoot.Entry entry) {
+        try (var source = new ContainerMediaSource(session, entry);
+                var reader = new android.media.MediaMetadataRetriever()) {
+            reader.setDataSource(source);
+            showMetadata(reader);
+        } catch (IOException | RuntimeException ignored) { /* Optional metadata. */ }
     }
 
     void open(ContainerMediaSource source) {
@@ -469,7 +515,7 @@ final class PlaybackScreen implements AutoCloseable {
                 activity.getString(muted ? R.string.media_unmute : R.string.media_mute),
                 activity.getString(R.string.media_loop_range)));
         if (video) labels.add(activity.getString(fillVideo ? R.string.media_video_fit : R.string.media_video_fill));
-        showPrivate(UiControls.menu(new AlertDialog.Builder(activity).setTitle(R.string.media_playback_options),
+        showPrivate(UiControls.menu(new CaptureProtection.DialogBuilder(activity).setTitle(R.string.media_playback_options),
                 labels.toArray(new String[0]), (dialog, action) -> {
                     if (!ready) return;
                     try {
@@ -494,7 +540,7 @@ final class PlaybackScreen implements AutoCloseable {
             labels[i] = speedLabel(SPEEDS[i]);
             if (SPEEDS[i] == candidate) checked = i;
         }
-        showPrivate(new AlertDialog.Builder(activity).setTitle(R.string.media_speed_title)
+        showPrivate(new CaptureProtection.DialogBuilder(activity).setTitle(R.string.media_speed_title)
                 .setSingleChoiceItems(labels, checked, (dialog, selected) -> {
                     dialog.dismiss();
                     if (!ready) return;
@@ -546,9 +592,8 @@ final class PlaybackScreen implements AutoCloseable {
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
         input.setSaveEnabled(false);
-        AlertDialog dialog = new AlertDialog.Builder(activity).setTitle(R.string.media_jump).setView(input)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(activity).setTitle(R.string.media_jump).setView(input)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             int target = PlaybackTime.parseMillis(input.getText().toString(), duration);
@@ -572,14 +617,13 @@ final class PlaybackScreen implements AutoCloseable {
         fields.setPadding(inset, 0, inset, 0);
         var startInput = addTimeField(fields, R.string.media_loop_start, start);
         var endInput = addTimeField(fields, R.string.media_loop_end, end);
-        var builder = new AlertDialog.Builder(activity).setTitle(R.string.media_loop_range).setView(fields)
+        var builder = new CaptureProtection.DialogBuilder(activity).setTitle(R.string.media_loop_range).setView(fields)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null);
         if (loop != null) builder.setNeutralButton(R.string.media_loop_clear, (dialog, which) -> {
             loop = null;
             scheduleLoop();
         });
         AlertDialog dialog = builder.create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
             if (!ready) { dialog.dismiss(); return; }
@@ -633,7 +677,6 @@ final class PlaybackScreen implements AutoCloseable {
 
     private void showPrivate(AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
     }
 

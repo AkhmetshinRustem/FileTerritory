@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">गोपनीयता तपासणी</string>
+    <string name="privacy_audit_scope">अॅप डेटाची स्थिती. मेमरीतील मजकूर तपासला जात नाही.</string>
+    <string name="privacy_memory">वापरलेला Java हीप</string>
+    <string name="audit_clipboard">कॉपी सूची</string>
+    <string name="audit_listing">सध्याच्या फोल्डरची सूची</string>
+    <string name="audit_tabs">उघडलेले टॅब</string>
+    <string name="privacy_thumbnails">RAM मधील लघुप्रतिमा</string>
+    <string name="audit_remotes">नेटवर्क सत्रे</string>
+    <string name="audit_containers">माउंट केलेले कंटेनर</string>
+    <string name="audit_grants">जतन केलेल्या फाइल परवानग्या</string>
+    <string name="privacy_cache">तात्पुरत्या फाइली</string>
+    <string name="privacy_private_files">खाजगी फाइली</string>
+    <string name="privacy_system">इतर अॅपची संशयास्पद क्रिया</string>
+    <string name="privacy_system_scope">Android सेटिंग्ज दाखवतो, इतर अॅपचा इतिहास नाही. ही चिन्हे पाळतीचा पुरावा नाहीत.</string>
+    <string name="privacy_accessibility">सक्रिय प्रवेशयोग्यता सेवा</string>
+    <string name="privacy_adb">USB डीबगिंग</string>
+</resources>

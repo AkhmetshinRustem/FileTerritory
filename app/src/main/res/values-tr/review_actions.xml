@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Seçilen dosya boyutu: %1$s</string>
+    <string name="privacy_grant_consequence">İzin kaldırılsın mı? Android erişimi yeniden isteyebilir.</string>
+    <string name="privacy_profile_consequence">Bu profil ve kayıtlı bağlantı bilgileri silinsin mi?</string>
+</resources>

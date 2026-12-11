@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Тяшксса размер</string>
+    <string name="property_duration">Кувалмоса</string>
+    <string name="property_title">Лем</string>
+    <string name="property_artist">Морай</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Сёрмат няфтемаса</string>
+    <string name="property_page_count">Лопань ламот</string>
+    <string name="property_current_page">Тейнень лопа</string>
+</resources>

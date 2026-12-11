@@ -169,7 +169,7 @@ final class SshTerminal implements AutoCloseable {
                 }
             }
         });
-        new android.app.AlertDialog.Builder(activity).setTitle(R.string.ssh_command).setView(field)
+        new CaptureProtection.DialogBuilder(activity).setTitle(R.string.ssh_command).setView(field)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ssh_send, (d, which) -> sendText(field.getText().toString() + "\r")).show();
     }
 
@@ -275,6 +275,7 @@ final class SshTerminal implements AutoCloseable {
         private final TerminalRenderer renderer;
         private int topRow;
         private float downY;
+        private boolean dragged;
 
         Screen(Context context) {
             super(context);
@@ -318,17 +319,19 @@ final class SshTerminal implements AutoCloseable {
         @Override public boolean onTouchEvent(MotionEvent event) {
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 downY = event.getY();
+                dragged = false;
                 return true;
             }
             if (event.getActionMasked() == MotionEvent.ACTION_MOVE) {
                 int lines = (int) ((event.getY() - downY) / cellHeight);
                 if (lines != 0) {
+                    dragged = true;
                     topRow = Math.max(-emulator.getScreen().getActiveTranscriptRows(), Math.min(0, topRow - lines));
                     downY += lines * cellHeight;
                     invalidate();
                 }
             }
-            if (event.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(event.getY() - downY) < cellHeight && topRow == 0) performClick();
+            if (event.getActionMasked() == MotionEvent.ACTION_UP && !dragged) performClick();
             return true;
         }
 
@@ -345,7 +348,20 @@ final class SshTerminal implements AutoCloseable {
             options.inputType = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS;
             options.imeOptions = EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI | EditorInfo.IME_ACTION_NONE;
             return new BaseInputConnection(this, false) {
+                private String composition = "";
+
+                @Override public boolean setComposingText(CharSequence text, int position) {
+                    composition = text.toString();
+                    return true;
+                }
+
+                @Override public boolean finishComposingText() {
+                    if (!composition.isEmpty()) commitText(composition, 1);
+                    return true;
+                }
+
                 @Override public boolean commitText(CharSequence text, int position) {
+                    composition = "";
                     String value = text.toString().replace("\r\n", "\r").replace('\n', '\r');
                     if (control && value.length() == 1) {
                         char letter = Character.toUpperCase(value.charAt(0));
@@ -357,9 +373,18 @@ final class SshTerminal implements AutoCloseable {
                     return true;
                 }
                 @Override public boolean deleteSurroundingText(int before, int after) {
+                    if (!composition.isEmpty()) {
+                        int keep = Math.max(0, composition.codePointCount(0, composition.length()) - before);
+                        composition = composition.substring(0, composition.offsetByCodePoints(0, keep));
+                        return true;
+                    }
                     if (before > 0) sendText("\u007f".repeat(Math.min(before, 128)));
                     if (after > 0) sendText("\u001b[3~".repeat(Math.min(after, 128)));
                     return true;
+                }
+
+                @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) {
+                    return deleteSurroundingText(before, after);
                 }
             };
         }

@@ -55,19 +55,24 @@ public final class StorageAnalysisActivity extends Activity {
     private Session session;
     private Target selected;
     private DiskAnalysis.Result result;
+    private DiskAnalysis.Result previous;
+    private CancellationSignal insight;
     private DiskAnalysis.Node current;
     private CancellationSignal scan, ranking;
     private List<DiskAnalysis.Node> largest;
     private NumberFormat numbers;
     private int mode;
+    private int largestFilter;
     private boolean permissionPending;
-    private String capacity;
+    private record Capacity(long total, long free) {}
+    private Capacity capacity;
     private ListView tree;
     private ArrayAdapter<Row> rows;
     private ConversionProgress deletionProgress;
 
     record Target(String title, Object root, Function<CancellationSignal, DiskAnalysis.Source> source,
-                  String volume, BiConsumer<DiskAnalysis.Node, Boolean> reveal, DeleteTarget delete) {}
+                  String volume, BiConsumer<DiskAnalysis.Node, Boolean> reveal, DeleteTarget delete,
+                  DiskAnalysis.FileHash hash) {}
     interface DeleteTarget { void delete(DiskAnalysis.Node node) throws IOException; }
     private record Row(DiskAnalysis.Node item, int depth, boolean more) {}
     private record TreePosition(String folder, Map<String, Integer> open, int row, int offset) {}
@@ -106,9 +111,11 @@ public final class StorageAnalysisActivity extends Activity {
         var title = label(getText(R.string.disk_analysis), 20, palette.foreground());
         title.setAccessibilityHeading(true);
         toolbar.addView(title, weighted());
-        refresh = icon("↻", R.string.refresh, () -> { if (selected != null) start(selected); });
+        refresh = icon("↻", R.string.refresh,
+                () -> { if (selected != null) start(selected, current == null ? null : treePosition()); });
         refresh.setEnabled(false);
         toolbar.addView(refresh);
+        toolbar.addView(icon("⋮", R.string.folder_actions, this::analysisActions));
         root.addView(toolbar);
         var header = column();
         header.setPaddingRelative(dp(12), dp(8), dp(12), dp(4));
@@ -126,6 +133,10 @@ public final class StorageAnalysisActivity extends Activity {
         breadcrumb = label("", 14, palette.accent());
         breadcrumb.setSingleLine(true);
         breadcrumb.setEllipsize(TextUtils.TruncateAt.START);
+        breadcrumb.setMinHeight(dp(48));
+        breadcrumb.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
+        breadcrumb.setFocusable(true);
+        breadcrumb.setOnClickListener(view -> chooseAncestor());
         location.addView(breadcrumb, weighted());
         header.addView(location);
         modes = line();
@@ -134,6 +145,7 @@ public final class StorageAnalysisActivity extends Activity {
             var control = button(getText(MODES[i]), () -> switchMode(index));
             control.setPaddingRelative(dp(4), dp(4), dp(4), dp(4));
             control.setMaxLines(2);
+            control.setMinHeight(dp(48));
             modeButtons[i] = control;
             modes.addView(control, weighted());
         }
@@ -161,13 +173,13 @@ public final class StorageAnalysisActivity extends Activity {
             labels.add(target.title());
             actions.add(() -> start(target));
         }
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.disk_source), labels.toArray(String[]::new),
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_source), labels.toArray(String[]::new),
                 (dialog, which) -> actions.get(which).run()).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void chooseLocal(String volume, String title) {
         if (!Environment.isExternalStorageManager()) {
-            new AlertDialog.Builder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message)
+            new CaptureProtection.DialogBuilder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message)
                     .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, (dialog, which) -> {
                         try {
                             startActivity(new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -178,7 +190,7 @@ public final class StorageAnalysisActivity extends Activity {
             return;
         }
         int[] options = {R.string.disk_whole, R.string.folder};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(title), options, (dialog, which) -> {
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(title), options, (dialog, which) -> {
             if (which == 0) {
                 startLocal(volume, volume, title);
                 return;
@@ -211,6 +223,14 @@ public final class StorageAnalysisActivity extends Activity {
                     node.directory, () -> {
                         if (Thread.currentThread().isInterrupted()) throw new OperationCanceledException();
                     });
+        }, (node, check) -> {
+            var storage = StorageVolumes.root(this, volume);
+            if (storage == null) throw new IOException("Storage unavailable");
+            var base = storage.toPath().toRealPath();
+            var file = base.resolve((String) node.parent.key).resolve(node.name).normalize();
+            if (!file.startsWith(base) || !file.equals(file.toRealPath())) throw new IOException("File changed");
+            return DiskAnalysis.digest(java.nio.file.Files.newInputStream(file, java.nio.file.LinkOption.NOFOLLOW_LINKS),
+                    node.bytes, check);
         }));
     }
 
@@ -252,7 +272,8 @@ public final class StorageAnalysisActivity extends Activity {
                 }
             }
             if (!DocumentsContract.deleteDocument(resolver, item)) throw new IOException("Could not delete item");
-        });
+        }, (node, check) -> DiskAnalysis.digest(resolver.openInputStream(
+                DocumentsContract.buildDocumentUriUsingTree(root, (String) node.key)), node.bytes, check));
     }
 
     private void start(Target target) {
@@ -261,6 +282,8 @@ public final class StorageAnalysisActivity extends Activity {
 
     private void start(Target target, TreePosition position) {
         cancel();
+        if (selected != target) previous = null;
+        else if (result != null) previous = result;
         selected = target;
         sourceTitle.setText(target.title());
         refresh.setEnabled(true);
@@ -270,7 +293,7 @@ public final class StorageAnalysisActivity extends Activity {
         showProgress(true);
         worker.execute(() -> {
             try {
-                String volume = describeVolume(target.volume());
+                Capacity volume = describeVolume(target.volume());
                 var found = DiskAnalysis.scan(target.root(), target.title(), target.source().apply(signal), DiskAnalysis.MAX_ENTRIES,
                         signal::throwIfCanceled, event -> runOnUiThread(() -> {
                             if (scan != signal || signal.isCanceled()) return;
@@ -289,6 +312,164 @@ public final class StorageAnalysisActivity extends Activity {
             } catch (OperationCanceledException stopped) {
                 // The next request or screen already owns the UI.
             }
+        });
+    }
+
+    private void analysisActions() {
+        if (current == null || insight != null || deletionProgress != null) return;
+        var actions = new java.util.LinkedHashMap<Integer, Runnable>();
+        actions.put(R.string.sort_type, () -> analyze(false));
+        if (selected.hash() != null) actions.put(R.string.disk_duplicates, () -> analyze(true));
+        if (previous != null) actions.put(R.string.disk_compare, this::compareScans);
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_analysis), actions)
+                .setNegativeButton(R.string.cancel, null).show();
+    }
+
+    private void compareScans() {
+        var before = findFolder(previous.root(), current.relativePath());
+        boolean existed = before.relativePath().equals(current.relativePath());
+        long delta = current.bytes - (existed ? before.bytes : 0);
+        var info = new ItemProperties(this, current.name, true, null);
+        info.add(R.string.disk_compare, (delta > 0 ? "+" : delta < 0 ? "−" : "") + size(Math.abs(delta)));
+        info.folder(new FolderSizes.Result(current.bytes, result.limited() || current.skipped > 0
+                ? FolderSizes.State.PARTIAL : FolderSizes.State.EXACT, current.files, current.folders));
+        if (!existed || previous.limited() || !previous.readable() || before.skipped > 0
+                || result.limited() || !result.readable() || current.skipped > 0) {
+            info.add(R.string.sort_size, getString(R.string.search_partial));
+        }
+        info.dialog().setPositiveButton(R.string.close, null).show();
+    }
+
+    private void analyze(boolean duplicates) {
+        var folder = current;
+        var source = selected;
+        var signal = new CancellationSignal();
+        insight = signal;
+        int title = duplicates ? R.string.disk_duplicates : R.string.sort_type;
+        var wait = new CaptureProtection.DialogBuilder(this).setTitle(title).setMessage(R.string.loading)
+                .setNegativeButton(R.string.cancel, null).create();
+        wait.setOnDismissListener(dialog -> { signal.cancel(); if (insight == signal) insight = null; });
+        wait.show();
+        worker.execute(() -> {
+            try {
+                if (duplicates) {
+                    var found = DiskAnalysis.duplicates(folder, 1L << 30, source.hash(), signal::throwIfCanceled);
+                    runOnUiThread(() -> finishInsight(signal, wait, () -> showDuplicates(found)));
+                } else {
+                    long[] bytes = new long[6];
+                    long[] counts = new long[6];
+                    for (var item : DiskAnalysis.files(folder, signal::throwIfCanceled)) {
+                        String mime = FileTypes.mime(item.name, null);
+                        for (int type = 2; type <= 5; type++) {
+                            if (!FileViewOptions.matches(type, false, mime)) continue;
+                            bytes[type] += Math.min(Long.MAX_VALUE - bytes[type], item.bytes);
+                            counts[type]++;
+                            break;
+                        }
+                    }
+                    runOnUiThread(() -> finishInsight(signal, wait, () -> showTypes(folder, bytes, counts)));
+                }
+            } catch (OperationCanceledException stopped) { /* Dialog dismissed. */ }
+        });
+    }
+
+    private void finishInsight(CancellationSignal signal, AlertDialog wait, Runnable show) {
+        if (insight != signal || signal.isCanceled() || isFinishing() || isDestroyed()) return;
+        insight = null;
+        wait.dismiss();
+        show.run();
+    }
+
+    private void showTypes(DiskAnalysis.Node folder, long[] bytes, long[] counts) {
+        var labels = new String[4];
+        for (int i = 2; i <= 5; i++) labels[i - 2] = getString(FileViewOptions.filterLabel(i)) + "\n"
+                + size(bytes[i]) + " · " + numbers.format(counts[i]);
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.sort_type), labels, (dialog, which) -> {
+            largestFilter = which + 2;
+            mode = 2;
+            showFolder(folder);
+        }).setNegativeButton(R.string.close, null).show();
+    }
+
+    private void showDuplicates(DiskAnalysis.Duplicates found) {
+        var groups = found.groups();
+        var builder = new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_duplicates).setNegativeButton(R.string.close, null);
+        if (groups.isEmpty()) {
+            builder.setMessage(found.partial() ? R.string.search_partial : R.string.no_matches).show();
+            return;
+        }
+        String[] labels = groups.stream().limit(100).map(group -> group.get(0).name + "\n"
+                + size(group.get(0).bytes) + " × " + numbers.format(group.size())).toArray(String[]::new);
+        if (found.partial() || groups.size() > labels.length) builder.setTitle(getString(R.string.disk_duplicates)
+                + " · " + getString(R.string.search_partial));
+        UiControls.menu(builder, labels, (dialog, which) -> {
+            var group = groups.get(which);
+            var paths = group.stream().map(DiskAnalysis.Node::relativePath).toArray(String[]::new);
+            var members = UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_duplicates), paths,
+                    (items, index) -> details(group.get(index))).setNegativeButton(R.string.close, null);
+            if (selected.delete() != null && selected.hash() != null) {
+                members.setNeutralButton(R.string.delete, (items, index) -> chooseCopies(group, paths));
+            }
+            members.show();
+        }).show();
+    }
+
+    private String copySize(long bytes, int count) {
+        long total = count == 0 ? 0 : bytes > Long.MAX_VALUE / count ? Long.MAX_VALUE : bytes * count;
+        return getString(R.string.disk_copy_size, size(total));
+    }
+
+    private void chooseCopies(List<DiskAnalysis.Node> group, String[] paths) {
+        if (deletionProgress != null || current == null) return;
+        var checked = new boolean[group.size()];
+        int[] count = {0};
+        var dialog = new CaptureProtection.DialogBuilder(this).setTitle(copySize(group.get(0).bytes, 0))
+                .setMultiChoiceItems(paths, checked, (window, index, selected) -> {
+                    checked[index] = selected;
+                    count[0] += selected ? 1 : -1;
+                    var chooser = (AlertDialog) window;
+                    chooser.setTitle(copySize(group.get(0).bytes, count[0]));
+                    chooser.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(count[0] > 0 && count[0] < group.size());
+                }).setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.delete, (window, which) -> {
+                    var remove = new ArrayList<DiskAnalysis.Node>();
+                    DiskAnalysis.Node keep = null;
+                    for (int i = 0; i < checked.length; i++) {
+                        if (checked[i]) remove.add(group.get(i));
+                        else if (keep == null) keep = group.get(i);
+                    }
+                    if (keep == null || remove.isEmpty()) return;
+                    var retained = keep;
+                    var target = selected;
+                    new CaptureProtection.DialogBuilder(this).setTitle(copySize(retained.bytes, remove.size()))
+                            .setMessage(getString(R.string.delete_batch_confirm, remove.size()))
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.delete, (confirm, button) -> deleteCopies(target, retained, remove)).show();
+                }).create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setEnabled(false);
+    }
+
+    private void deleteCopies(Target target, DiskAnalysis.Node keep, List<DiskAnalysis.Node> remove) {
+        if (selected != target || current == null || deletionProgress != null) return;
+        TreePosition position = treePosition();
+        choose.setEnabled(false);
+        refresh.setEnabled(false);
+        deletionProgress = new ConversionProgress(this, R.string.delete, keep.name, "", null);
+        if (session != null) session.changed = true;
+        worker.execute(() -> {
+            int count = DiskAnalysis.deleteCopies(keep, remove, target.hash(), target.delete()::delete, () -> {
+                if (Thread.currentThread().isInterrupted()) throw new java.util.concurrent.CancellationException();
+            });
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                deletionProgress.dismiss();
+                deletionProgress = null;
+                choose.setEnabled(true);
+                start(target, position);
+                new CaptureProtection.DialogBuilder(this).setMessage(
+                        getString(R.string.delete_batch_result, count, remove.size() - count))
+                        .setPositiveButton(R.string.ok, null).show();
+            });
         });
     }
 
@@ -321,14 +502,13 @@ public final class StorageAnalysisActivity extends Activity {
         if (rows.getCount() > 0) tree.setSelectionFromTop(Math.min(position.row(), rows.getCount() - 1), position.offset());
     }
 
-    private String describeVolume(String id) {
+    private Capacity describeVolume(String id) {
         if (id == null) return null;
         try {
             var location = StorageVolumes.root(this, id);
             if (location == null) return null;
             var stat = new StatFs(location.getPath());
-            return getString(R.string.storage_summary, size(stat.getTotalBytes()), size(stat.getFreeBytes()),
-                    size(Math.max(0, stat.getTotalBytes() - stat.getFreeBytes())));
+            return new Capacity(stat.getTotalBytes(), stat.getFreeBytes());
         } catch (RuntimeException unavailable) { return null; }
     }
 
@@ -360,6 +540,7 @@ public final class StorageAnalysisActivity extends Activity {
         largest = null;
         expanded.clear();
         breadcrumb.setText("");
+        breadcrumb.setEnabled(false);
         up.setVisibility(View.GONE);
         modes.setVisibility(View.GONE);
         if (selected == null) content.addView(label(getText(R.string.disk_analysis_note), 15, palette.muted()));
@@ -373,14 +554,26 @@ public final class StorageAnalysisActivity extends Activity {
         expanded.put(folder, PAGE);
         up.setVisibility(folder.parent == null ? View.GONE : View.VISIBLE);
         breadcrumb.setText(folder.parent == null ? folder.name : folder.relativePath());
+        breadcrumb.setEnabled(folder.parent != null);
         overview.removeAllViews();
         var summary = card();
-        var resultSize = label(getString(R.string.sort_size) + " · " + size(folder.bytes), 19, palette.foreground());
+        var resultSize = label(size(folder.bytes), 25, palette.foreground());
         resultSize.setAccessibilityHeading(true);
+        resultSize.setContentDescription(getString(R.string.sort_size) + " · " + size(folder.bytes));
         summary.addView(resultSize);
         summary.addView(label(getString(R.string.property_file_count) + " · " + numbers.format(folder.files) + "    "
                 + getString(R.string.property_folder_count) + " · " + numbers.format(folder.folders), 13, palette.muted()));
-        if (capacity != null && folder.parent == null) summary.addView(label(capacity, 13, palette.muted()));
+        if (capacity != null && capacity.total() > 0 && folder.parent == null) {
+            long used = Math.max(0, capacity.total() - capacity.free());
+            var storage = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+            storage.setMax(1000);
+            storage.setProgress((int) Math.round(Math.min(1, (double) used / capacity.total()) * 1000));
+            storage.setProgressTintList(ColorStateList.valueOf(palette.accent()));
+            storage.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            summary.addView(storage, new LinearLayout.LayoutParams(-1, dp(10)));
+            summary.addView(label(getString(R.string.storage_summary, size(capacity.total()),
+                    size(capacity.free()), size(used)), 13, palette.muted()));
+        }
         if (folder.skipped > 0 || result.limited() || !result.readable()) {
             int message = !result.readable() ? R.string.error : result.limited() ? R.string.size_scan_limit : R.string.search_partial;
             summary.addView(label(getText(message), 13, palette.accent()));
@@ -388,6 +581,16 @@ public final class StorageAnalysisActivity extends Activity {
         addCard(overview, summary);
         modes.setVisibility(View.VISIBLE);
         switchMode(mode);
+    }
+
+    private void chooseAncestor() {
+        if (current == null || current.parent == null) return;
+        var parents = new ArrayList<DiskAnalysis.Node>();
+        for (var parent = current.parent; parent != null; parent = parent.parent) parents.add(parent);
+        var labels = parents.stream().map(folder -> folder.parent == null ? folder.name : folder.relativePath())
+                .toArray(String[]::new);
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.property_location), labels,
+                (dialog, which) -> showFolder(parents.get(which))).setNegativeButton(R.string.cancel, null).show();
     }
 
     private void switchMode(int next) {
@@ -411,10 +614,12 @@ public final class StorageAnalysisActivity extends Activity {
             var signal = new CancellationSignal();
             ranking = signal;
             var folder = current;
+            int filter = largestFilter;
             showProgress(false);
             worker.execute(() -> {
                 try {
-                    var list = DiskAnalysis.largest(folder, 100, signal::throwIfCanceled);
+                    var list = DiskAnalysis.largest(folder, 100, file -> FileViewOptions.matches(filter, false,
+                            filter >= 2 ? FileTypes.mime(file.name, null) : null), signal::throwIfCanceled);
                     runOnUiThread(() -> {
                         if (ranking != signal || signal.isCanceled() || isDestroyed()) return;
                         ranking = null;
@@ -434,6 +639,7 @@ public final class StorageAnalysisActivity extends Activity {
             int mapHeight = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
                     ? 240 : 320;
             page.addView(new MapPanel(current), new LinearLayout.LayoutParams(-1, dp(mapHeight)));
+            addMapEntries(page, current);
         }
         var openFolder = button(getText(R.string.disk_open_in_manager), () -> reveal(current, false));
         var action = new LinearLayout.LayoutParams(-1, -2);
@@ -443,7 +649,39 @@ public final class StorageAnalysisActivity extends Activity {
         content.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
+    private void addMapEntries(LinearLayout page, DiskAnalysis.Node folder) {
+        var percent = NumberFormat.getPercentInstance(getResources().getConfiguration().getLocales().get(0));
+        percent.setMaximumFractionDigits(1);
+        for (int i = 0; i < Math.min(5, folder.children.size()); i++) {
+            var item = folder.children.get(i);
+            if (item.bytes <= 0) break;
+            var entry = button(item.name + "\n" + size(item.bytes) + " · "
+                    + percent.format(Math.min(1, item.bytes / (double) folder.bytes)),
+                    () -> { if (item.directory) showFolder(item); else details(item); });
+            entry.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            entry.setMinHeight(dp(52));
+            var slot = new LinearLayout.LayoutParams(-1, -2);
+            slot.topMargin = dp(6);
+            page.addView(entry, slot);
+        }
+    }
+
     private void showList() {
+        if (mode == 2) {
+            var filter = button(getText(R.string.filter_label), () -> FileViewOptions.fileFilter(
+                    this, palette, true, largestFilter, selectedFilter -> {
+                        if (largestFilter == selectedFilter) return;
+                        largestFilter = selectedFilter;
+                        largest = null;
+                        switchMode(2);
+                    }));
+            filter.setText(getString(R.string.filter_label) + " · " + getString(FileViewOptions.filterLabel(largestFilter)));
+            content.addView(filter, new LinearLayout.LayoutParams(-1, -2));
+            if (largest.isEmpty()) {
+                content.addView(label(getText(R.string.no_matches), 15, palette.muted()));
+                return;
+            }
+        }
         tree = new ListView(this);
         tree.setDivider(null);
         tree.setItemsCanFocus(true);
@@ -645,12 +883,16 @@ public final class StorageAnalysisActivity extends Activity {
     private void details(DiskAnalysis.Node entry) {
         int[] actions = entry.directory ? new int[]{R.string.disk_map, R.string.disk_open_in_manager, R.string.delete}
                 : new int[]{R.string.container_open_file, R.string.disk_open_in_manager, R.string.delete};
-        var panel = card();
-        panel.addView(label(size(entry.bytes) + "\n" + entry.relativePath(), 14, palette.foreground()));
+        var panel = new ItemProperties(this, entry.name, entry.directory, FileTypes.mime(entry.name, null));
+        panel.add(R.string.property_source, selected.title());
+        panel.addIfPresent(R.string.property_location, entry.relativePath());
+        if (entry.directory) {
+            var state = entry.skipped > 0 || result.limited() ? FolderSizes.State.PARTIAL : FolderSizes.State.EXACT;
+            panel.folder(new FolderSizes.Result(entry.bytes, state, entry.files, entry.folders));
+        } else panel.fileSize(entry.bytes);
         boolean canDelete = entry.parent != null && selected.delete() != null;
-        if (!canDelete) panel.addView(label(getText(R.string.storage_read_only), 13, palette.muted()));
-        var dialog = new AlertDialog.Builder(this).setTitle(entry.name).setView(panel)
-                .setNegativeButton(R.string.cancel, null).create();
+        if (!canDelete) panel.add(R.string.property_access, getText(R.string.property_read_only));
+        var dialog = panel.dialog().setPositiveButton(R.string.close, null).create();
         for (int i = 0; i < actions.length; i++) {
             int action = actions[i];
             Button item = button(getText(action), () -> {
@@ -669,9 +911,7 @@ public final class StorageAnalysisActivity extends Activity {
             item.setCompoundDrawablePadding(dp(10));
             item.setCompoundDrawableTintList(item.getTextColors());
             if (action == R.string.delete) item.setEnabled(canDelete);
-            var params = new LinearLayout.LayoutParams(-1, -2);
-            params.topMargin = dp(4);
-            panel.addView(item, params);
+            panel.addControl(item);
         }
         dialog.show();
     }
@@ -680,7 +920,7 @@ public final class StorageAnalysisActivity extends Activity {
         var target = selected;
         if (deletionProgress != null || target.delete() == null || entry.parent == null) return;
         CharSequence warning = entry.directory ? getString(R.string.delete_batch_confirm, 1) : getText(R.string.delete_confirm);
-        new AlertDialog.Builder(this).setTitle(entry.name).setMessage(warning).setNegativeButton(R.string.cancel, null)
+        new CaptureProtection.DialogBuilder(this).setTitle(entry.name).setMessage(warning).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> delete(target, entry)).show();
     }
 
@@ -744,10 +984,11 @@ public final class StorageAnalysisActivity extends Activity {
     }
 
     private void cancel() {
+        if (insight != null) { insight.cancel(); insight = null; }
         if (scan != null) { scan.cancel(); scan = null; }
         if (ranking != null) { ranking.cancel(); ranking = null; }
     }
-    private void error() { new AlertDialog.Builder(this).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show(); }
+    private void error() { new CaptureProtection.DialogBuilder(this).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show(); }
     private String size(long bytes) { return Formatter.formatFileSize(this, bytes); }
     private int dp(int n) { return UiControls.dp(this, n); }
     private LinearLayout column() { var view = new LinearLayout(this); view.setOrientation(LinearLayout.VERTICAL); return view; }

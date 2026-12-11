@@ -285,7 +285,7 @@ public final class ConverterActivity extends Activity {
     private void pick() { pick("*/*"); }
     private void pick(String mime) {
         if (!android.os.Environment.isExternalStorageManager()) {
-            new AlertDialog.Builder(this).setTitle(R.string.converter_choose)
+            new CaptureProtection.DialogBuilder(this).setTitle(R.string.converter_choose)
                     .setPositiveButton(R.string.storage_permission_title, (dialog, which) -> {
                         try { startActivityForResult(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                                 Uri.parse("package:" + getPackageName())), 79); }
@@ -301,7 +301,7 @@ public final class ConverterActivity extends Activity {
         for (var volume : StorageVolumes.removable(this)) {
             if (volume.mounted() && volume.id() != null) { volumes.add(volume.id()); names.add(volume.name()); }
         }
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.converter_choose),
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.converter_choose),
                 names.toArray(String[]::new), (dialog, which) -> {
                     var tree = DocumentsContract.buildTreeDocumentUri(LocalDocumentsProvider.AUTHORITY, volumes.get(which));
                     new LocalFolderPicker(this, worker, tree, names.get(which), (id, label) ->
@@ -446,7 +446,7 @@ public final class ConverterActivity extends Activity {
     static void resultActions(Activity owner, Uri target, ConversionFormats.Format format, int title) {
         int[] actions = {R.string.conversion_open_inside, R.string.conversion_open_folder,
                 R.string.conversion_open_elsewhere, R.string.share_item};
-        UiControls.menu(new AlertDialog.Builder(owner).setTitle(title), actions,
+        UiControls.menu(new CaptureProtection.DialogBuilder(owner).setTitle(title), actions,
                 (dialog, index) -> openResult(owner, target, format, index)).setNegativeButton(R.string.close, null).show();
     }
 
@@ -477,7 +477,7 @@ public final class ConverterActivity extends Activity {
                 if (cursor != null && cursor.moveToFirst() && cursor.getString(0) != null) title = cursor.getString(0);
             }
             owner.startActivity(new Intent(owner, viewer).setDataAndType(target, mime).putExtra("name", title));
-        } catch (RuntimeException unavailable) { new AlertDialog.Builder(owner).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show(); }
+        } catch (RuntimeException unavailable) { new CaptureProtection.DialogBuilder(owner).setMessage(R.string.error).setPositiveButton(R.string.ok, null).show(); }
     }
 
     private static void openResultFolder(Activity owner, Uri target) {
@@ -502,7 +502,7 @@ public final class ConverterActivity extends Activity {
                 .addCategory(Intent.CATEGORY_OPENABLE).putExtra(DocumentsContract.EXTRA_INITIAL_URI, target));
     }
 
-    private void message(int text) { new AlertDialog.Builder(this).setMessage(text).setPositiveButton(R.string.ok, null).show(); }
+    private void message(int text) { new CaptureProtection.DialogBuilder(this).setMessage(text).setPositiveButton(R.string.ok, null).show(); }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);

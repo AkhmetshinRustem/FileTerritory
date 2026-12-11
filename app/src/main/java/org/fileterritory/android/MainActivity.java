@@ -20,9 +20,12 @@ public final class MainActivity extends Activity {
     private static final int PICK_EXPORT = 13;
     private static final int PICK_BATCH_EXPORT = 14;
     private static final int DISK_ANALYSIS = 15;
+    private static final int OPEN_ARCHIVE_TAB = 16;
+    private static final int PICK_CONTAINER_FILE = 17;
     private String analysisSession;
     private java.util.function.Consumer<Uri> exportResult;
     private java.util.function.Consumer<Uri> batchExportResult;
+    private java.util.function.Consumer<List<Uri>> containerImportResult;
     private java.util.function.Consumer<List<Uri>> keyfilesResult;
     private android.content.SharedPreferences prefs;
     private LinearLayout root, body, tabBar, folderToolbar, selectionToolbar, clipboardControls, navigation;
@@ -41,9 +44,9 @@ public final class MainActivity extends Activity {
     private Appearance.Palette palette;
     private float fontScale;
     private boolean boldText;
-    private final LinkedHashMap<Uri, Entry> selection = new LinkedHashMap<>();
+    private LinkedHashMap<Uri, Entry> selection = new LinkedHashMap<>();
     private final ArrayList<Entry> clipboard = new ArrayList<>();
-    private Uri selectionFolder;
+    private Tab selectionTab;
     private Uri moveSource;
     private final ArrayList<Entry> visibleEntries = new ArrayList<>();
     private List<Entry> currentEntries = Collections.emptyList();
@@ -78,7 +81,14 @@ public final class MainActivity extends Activity {
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Runnable refreshGrid = () -> { if (gridAdapter != null) gridAdapter.notifyDataSetChanged(); };
     static class Tab {
+        final String id = UUID.randomUUID().toString();
+        ArchiveTabState archive;
+        final LinkedHashMap<Uri, Entry> selection = new LinkedHashMap<>();
+        Uri selectionFolder;
+        boolean selecting;
         int filter;
+        String sort;
+        boolean descending;
         final FolderScroll<Uri, Uri> scrollPositions = new FolderScroll<>();
         Uri searchFolder;
         final Uri root;
@@ -276,6 +286,11 @@ public final class MainActivity extends Activity {
     }
 
     private void selectTab(int index) {
+        Tab tab = tabs.get(index);
+        if (tab.archive != null) {
+            openArchiveTab(tab);
+            return;
+        }
         if (section == 0 && active == index) return;
         active = index;
         section = 0;
@@ -285,6 +300,7 @@ public final class MainActivity extends Activity {
         int index = tabs.indexOf(tab);
         if (index < 0) return;
         Tab closed = tabs.remove(index);
+        if (closed.archive != null) ArchiveTabState.remove(closed.id);
         if (closed.container != null) closed.container.close();
         if (RemoteDocumentsProvider.isRemote(closed.root) && tabs.stream().noneMatch(tabOpen ->
                 RemoteDocumentsProvider.sameMount(closed.root, tabOpen.root))) {
@@ -293,12 +309,19 @@ public final class MainActivity extends Activity {
         }
         if (tabs.isEmpty()) active = -1;
         else if (active > index) active--;
-        else if (active == index) active = Math.min(index, tabs.size() - 1);
+        else if (active == index) active = nearestFolderTab(index);
         drawTabs();
         if (section == 0) render();
-        else if (tabs.stream().noneMatch(open -> open.container != null)) {
-            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+    }
+
+    private int nearestFolderTab(int index) {
+        for (int i = Math.min(index, tabs.size() - 1); i < tabs.size() && i >= 0; i++) {
+            if (tabs.get(i).archive == null) return i;
         }
+        for (int i = Math.min(index - 1, tabs.size() - 1); i >= 0; i--) {
+            if (tabs.get(i).archive == null) return i;
+        }
+        return -1;
     }
     private ScrollView scroll(){ScrollView s=new ScrollView(this);body.addView(s,new LinearLayout.LayoutParams(-1,0,1));return s;}
     private LinearLayout column(ScrollView scroll) {
@@ -308,6 +331,7 @@ public final class MainActivity extends Activity {
         return column;
     }
     private void render() {
+        if (selectionTab != null) selectionTab.selecting = selectingFiles;
         rememberScroll();
         if (displayedContainer != null) displayedContainer.detach();
         displayedContainer = null;
@@ -322,12 +346,8 @@ public final class MainActivity extends Activity {
         body.removeAllViews();
         if (section == 0 && active >= 0) displayedContainer = tabs.get(active).container;
         if (displayedContainer != null) {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
             displayedContainer.attach(body);
             return;
-        }
-        if (tabs.stream().noneMatch(tab -> tab.container != null)) {
-            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         }
         if (section == 2) settings();
         else if (section == 1) roots(true);
@@ -392,7 +412,7 @@ public final class MainActivity extends Activity {
                 row.addView(eject, new LinearLayout.LayoutParams(-2, -2));
                 card.addView(row);
                 String fs = container.mountedFilesystem();
-                String info = getString(R.string.storage_read_only) + " · "
+                String info = getString(container.mountedWritable() ? R.string.property_write : R.string.storage_read_only) + " · "
                         + (fs == null || fs.isBlank() || fs.equalsIgnoreCase("unknown")
                         ? getString(R.string.storage_fs_unknown) : getString(R.string.storage_filesystem, fs));
                 if (container.mountedBytes() > 0) info += "\n" + getString(R.string.storage_volume_size,
@@ -426,6 +446,7 @@ public final class MainActivity extends Activity {
         Set<Uri> folders = new LinkedHashSet<>();
         var containers = new ArrayList<ContainerBrowser>();
         for (Tab tab : tabs) {
+            if (tab.archive != null) continue;
             if (tab.container != null) {
                 if (containers.stream().noneMatch(tab.container::sharesMount)) {
                     containers.add(tab.container);
@@ -493,7 +514,7 @@ public final class MainActivity extends Activity {
     private void chooseNetworkProtocol() {
         CharSequence[] labels = {networkOption("SMB / Samba", R.string.network_smb_help),
                 networkOption("SFTP", R.string.network_sftp_help), networkOption("FTP / FTPS", R.string.network_ftp_help)};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.network_protocol), labels, (dialog, which) -> {
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.network_protocol), labels, (dialog, which) -> {
             Intent intent = which == 2 ? new Intent(this, FtpsActivity.class)
                     : new Intent(this, RemoteStorageActivity.class).putExtra(RemoteStorageActivity.SMB, which == 0);
             startActivity(intent);
@@ -511,7 +532,7 @@ public final class MainActivity extends Activity {
     }
 
     private void confirmUnmount(ContainerBrowser container) {
-        showPrivateDialog(new AlertDialog.Builder(this).setTitle(R.string.container_unmount)
+        showPrivateDialog(new CaptureProtection.DialogBuilder(this).setTitle(R.string.container_unmount)
                 .setMessage(getString(R.string.container_unmount_confirm, container.mountedName()))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.container_unmount, (dialog, action) -> unmount(container)));
@@ -528,7 +549,7 @@ public final class MainActivity extends Activity {
             }
         }
         active = current == null ? -1 : tabs.indexOf(current);
-        if (current != null && active < 0) active = Math.min(previous, tabs.size() - 1);
+        if (current != null && active < 0) active = nearestFolderTab(previous);
         drawTabs();
         render();
     }
@@ -578,7 +599,7 @@ public final class MainActivity extends Activity {
                 open.setCompoundDrawablePadding(dp(12));
             }
             row.addView(open, new LinearLayout.LayoutParams(0, -2, 1));
-            Button menu = control("⋮", R.string.remove, () -> UiControls.menu(new AlertDialog.Builder(this),
+            Button menu = control("⋮", R.string.remove, () -> UiControls.menu(new CaptureProtection.DialogBuilder(this),
                     new int[]{R.string.remove}, (dialog, action) -> {
                         Set<String> updated = saved(key);
                         updated.remove(value);
@@ -694,7 +715,7 @@ public final class MainActivity extends Activity {
     }
 
     private void chooseFolderSource() {
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.add),
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.add),
                 new int[]{R.string.folder_source_local, R.string.folder_source_system}, (dialog, choice) -> {
                     if (choice == 0) chooseLocalFolder();
                     else pickFolder();
@@ -703,7 +724,7 @@ public final class MainActivity extends Activity {
 
     private void chooseLocalFolder() {
         if (!Environment.isExternalStorageManager()) {
-            new AlertDialog.Builder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message)
+            new CaptureProtection.DialogBuilder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message)
                     .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, (dialog, which) -> {
                         requestedFolderPicker = true;
                         try {
@@ -721,7 +742,7 @@ public final class MainActivity extends Activity {
             }
         }
         if (volumes.size() == 1) showLocalFolderPicker(volumes.get(0));
-        else UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.storage),
+        else UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.storage),
                 volumes.stream().map(StorageRequest::name).toArray(String[]::new),
                 (dialog, which) -> showLocalFolderPicker(volumes.get(which))).setNegativeButton(R.string.cancel, null).show();
     }
@@ -778,14 +799,14 @@ public final class MainActivity extends Activity {
 
     private void openStorage(StorageRequest storage){
         if(!android.os.Environment.isExternalStorageManager()){
-            new AlertDialog.Builder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.ok,(d,w)->{
+            new CaptureProtection.DialogBuilder(this).setTitle(R.string.storage_permission_title).setMessage(R.string.storage_permission_message).setNegativeButton(R.string.cancel,null).setPositiveButton(R.string.ok,(d,w)->{
                 requestedStorage=storage;
                 try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,Uri.parse("package:"+getPackageName())));}catch(Exception ex){requestedStorage=null;error();}
             }).show();return;
         }
         java.io.File directory = StorageVolumes.root(this, storage.id());
         if (directory == null || !directory.canRead()) {
-            new AlertDialog.Builder(this).setMessage(R.string.storage_direct_unavailable)
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.storage_direct_unavailable)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.add, (dialog, which) -> pickFolder()).show();
             return;
@@ -794,7 +815,7 @@ public final class MainActivity extends Activity {
         openRoot(DocumentsContract.buildDocumentUriUsingTree(tree, storage.id()), storage.name());
     }
     @Override protected void onResume(){super.onResume();Uri resultFolder=getIntent().getParcelableExtra(OPEN_FOLDER,Uri.class);if(resultFolder!=null){getIntent().removeExtra(OPEN_FOLDER);openRoot(resultFolder,label(resultFolder));}if(section==0&&active<0)render();if(gridAdapter!=null)gridAdapter.notifyDataSetChanged();if(displayedContainer!=null)displayedContainer.refreshThumbnails();if(requestedStorage!=null){StorageRequest request=requestedStorage;requestedStorage=null;if(android.os.Environment.isExternalStorageManager())openStorage(request);}if(requestedFolderPicker){requestedFolderPicker=false;if(Environment.isExternalStorageManager())chooseLocalFolder();}}
-    @android.annotation.SuppressLint("WrongConstant") @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==DISK_ANALYSIS){receiveAnalysis(result,data);return;}if(request==PICK_EXPORT){receiveExport(result,data);return;}if(request==PICK_BATCH_EXPORT){receiveBatchDestination(result,data);return;}if(request==PICK_KEYFILES){receiveKeyfiles(result,data);return;}if(request==PICK&&result==RESULT_OK&&data!=null&&data.getData()!=null){Uri tree=data.getData();try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(tree,flags);Uri doc=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));Set<String> a=saved("roots");a.add(doc.toString());save("roots",a);openRoot(doc,label(doc));}catch(Exception e){error();}}}
+    @android.annotation.SuppressLint("WrongConstant") @Override protected void onActivityResult(int request,int result,Intent data){super.onActivityResult(request,result,data);if(request==PICK_CONTAINER_FILE){receiveContainerFile(result,data);return;}if(request==OPEN_ARCHIVE_TAB){receiveArchiveTab(result,data);return;}if(request==DISK_ANALYSIS){receiveAnalysis(result,data);return;}if(request==PICK_EXPORT){receiveExport(result,data);return;}if(request==PICK_BATCH_EXPORT){receiveBatchDestination(result,data);return;}if(request==PICK_KEYFILES){receiveKeyfiles(result,data);return;}if(request==PICK&&result==RESULT_OK&&data!=null&&data.getData()!=null){Uri tree=data.getData();try{int flags=data.getFlags()&(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_WRITE_URI_PERMISSION);getContentResolver().takePersistableUriPermission(tree,flags);Uri doc=DocumentsContract.buildDocumentUriUsingTree(tree,DocumentsContract.getTreeDocumentId(tree));Set<String> a=saved("roots");a.add(doc.toString());save("roots",a);openRoot(doc,label(doc));}catch(Exception e){error();}}}
     static final String OPEN_FOLDER = "open_result_folder";
 
     @Override protected void onNewIntent(Intent intent) {
@@ -820,45 +841,47 @@ public final class MainActivity extends Activity {
     private void openRoot(Uri u,String name){tabs.add(new Tab(u,name));active=tabs.size()-1;section=0;draw();}
     private void browse(){
         Tab t = tabs.get(active);
-        if (!t.current().equals(selectionFolder)) {
+        selectionTab = t;
+        selection = t.selection;
+        selectingFiles = t.selecting;
+        if (!t.current().equals(t.selectionFolder)) {
             selection.clear();
-            selectingFiles = false;
-            selectionFolder = t.current();
+            selectingFiles = t.selecting = false;
+            t.selectionFolder = t.current();
         }
         addFolderToolbars(t);
         if(!t.current().equals(t.searchFolder)){t.filter=0;t.searchFolder=t.current();}
         LinearLayout searchRow=new LinearLayout(this);searchRow.setGravity(Gravity.CENTER_VERTICAL);searchRow.setBackgroundColor(palette.panel());
         Button search = UiControls.searchButton(this, palette, () -> chooseRecursiveSearch(t));
         searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(52),1));
-        searchRow.addView(control("⇅", R.string.sort, this::chooseFolderSort));
-        int[] filters = {R.string.filter_all, R.string.filter_folders, R.string.filter_images, R.string.filter_video,
-                R.string.filter_audio, R.string.filter_other};
-        searchRow.addView(control("≡", R.string.filter_label, () -> {
-            String[] choices = Arrays.stream(filters).mapToObj(this::getString).toArray(String[]::new);
-            new AlertDialog.Builder(this).setTitle(R.string.filter_label).setSingleChoiceItems(choices, t.filter,
-                    (dialog, value) -> { t.filter = value; dialog.dismiss(); render(); })
-                    .setNegativeButton(R.string.cancel, null).show();
-        }));
+        searchRow.addView(control("⇅", R.string.sort, () -> chooseFolderSort(t)));
+        Button filterButton = control("≡", R.string.filter_label, () ->
+                FileViewOptions.filter(this, palette, false, t.filter, value -> { t.filter = value; render(); }));
+        FileViewOptions.filterState(filterButton, t.filter, palette);
+        searchRow.addView(filterButton);
         searchRow.addView(control("▦", R.string.view_mode, this::chooseDisplayMode));
         body.addView(searchRow);
         FrameLayout results=new FrameLayout(this);body.addView(results,new LinearLayout.LayoutParams(-1,0,1));results.addView(text(getString(R.string.loading),15,muted));int token=generation;Uri current=t.current();ArrayList<Entry> shown=new ArrayList<>();boolean[] ready={false};
         Runnable update=()->{if(!ready[0])return;showFiltered(results,t,shown);};
-        io.execute(()->{ArrayList<Entry> entries=load(current);runOnUiThread(()->{if(token!=generation||isFinishing()||isDestroyed())return;shown.addAll(entries);ready[0]=true;update.run();measureFolders(shown,token,update);});});}
-    private void chooseFolderSort() {
-        int[] labels = {R.string.sort_name, R.string.sort_size, R.string.sort_date, R.string.sort_type};
+        String order = t.sort == null ? prefs.getString("sort", "name") : t.sort;
+        boolean descending = t.sort == null ? prefs.getBoolean("desc", false) : t.descending;
+        io.execute(()->{ArrayList<Entry> entries=load(current, order, descending);runOnUiThread(()->{if(token!=generation||isFinishing()||isDestroyed())return;shown.addAll(entries);ready[0]=true;update.run();measureFolders(shown,token,order,descending,update);});});}
+    private void chooseFolderSort() { chooseFolderSort(null); }
+
+    private void chooseFolderSort(Tab tab) {
         String[] keys = {"name", "size", "date", "type"};
-        String[] choices = new String[8];
-        for (int i = 0; i < keys.length; i++) {
-            choices[i * 2] = getString(labels[i]) + " · " + getString(R.string.ascending);
-            choices[i * 2 + 1] = getString(labels[i]) + " · " + getString(R.string.descending);
-        }
-        int checked = Math.max(0, Arrays.asList(keys).indexOf(prefs.getString("sort", "name"))) * 2
-                + (prefs.getBoolean("desc", false) ? 1 : 0);
-        new AlertDialog.Builder(this).setTitle(R.string.sort).setSingleChoiceItems(choices, checked, (dialog, which) -> {
-            prefs.edit().putString("sort", keys[which / 2]).putBoolean("desc", which % 2 == 1).apply();
-            dialog.dismiss();
+        boolean override = tab != null && tab.sort != null;
+        int field = Arrays.asList(keys).indexOf(override ? tab.sort : prefs.getString("sort", "name"));
+        boolean descending = override ? tab.descending : prefs.getBoolean("desc", false);
+        FileViewOptions.sort(this, palette, false, FileViewOptions.SORT_FIELDS, field, descending, which -> {
+            if (tab == null) {
+                prefs.edit().putString("sort", keys[which / 2]).putBoolean("desc", which % 2 == 1).apply();
+            } else {
+                tab.sort = keys[which / 2];
+                tab.descending = which % 2 == 1;
+            }
             render();
-        }).setNegativeButton(R.string.cancel, null).show();
+        });
     }
     private void showFiltered(FrameLayout results, Tab tab, ArrayList<Entry> entries) {
         currentEntries = entries;
@@ -923,16 +946,7 @@ public final class MainActivity extends Activity {
     }
 
     private static boolean matchesFilter(Entry entry, int filter) {
-        String mime = Objects.toString(entry.mime, "");
-        return switch (filter) {
-            case 1 -> entry.dir;
-            case 2 -> mime.startsWith("image/");
-            case 3 -> mime.startsWith("video/");
-            case 4 -> mime.startsWith("audio/");
-            case 5 -> !entry.dir && !mime.startsWith("image/") && !mime.startsWith("video/")
-                    && !mime.startsWith("audio/");
-            default -> true;
-        };
+        return FileViewOptions.matches(filter, entry.dir, entry.mime);
     }
 
     private boolean useGrid(List<Entry> entries) {
@@ -944,14 +958,10 @@ public final class MainActivity extends Activity {
     }
 
     private void chooseDisplayMode() {
-        int[] modes = {R.string.view_auto, R.string.view_list, R.string.view_grid};
-        String[] labels = Arrays.stream(modes).mapToObj(this::getString).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle(R.string.view_mode)
-                .setSingleChoiceItems(labels, prefs.getInt("display_mode", 0), (dialog, choice) -> {
-                    prefs.edit().putInt("display_mode", choice).apply();
-                    dialog.dismiss();
-                    render();
-                }).show();
+        FileViewOptions.display(this, palette, false, prefs.getInt("display_mode", 0), choice -> {
+            prefs.edit().putInt("display_mode", choice).apply();
+            render();
+        });
     }
 
     private String visibleName(Entry entry) {
@@ -981,7 +991,46 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private ArrayList<Entry> load(Uri dir){ArrayList<Entry> out=new ArrayList<>();try{Uri children=DocumentsContract.buildChildDocumentsUriUsingTree(dir,DocumentsContract.getDocumentId(dir));String[] cols={DocumentsContract.Document.COLUMN_DOCUMENT_ID,DocumentsContract.Document.COLUMN_DISPLAY_NAME,DocumentsContract.Document.COLUMN_MIME_TYPE,DocumentsContract.Document.COLUMN_SIZE,DocumentsContract.Document.COLUMN_LAST_MODIFIED,DocumentsContract.Document.COLUMN_FLAGS};try(Cursor c=getContentResolver().query(children,cols,null,null,null)){if(c!=null)while(c.moveToNext()){Entry e=new Entry();e.uri=DocumentsContract.buildDocumentUriUsingTree(dir,c.getString(0));e.name=c.getString(1);e.mime=c.getString(2);e.dir=DocumentsContract.Document.MIME_TYPE_DIR.equals(e.mime);if(!e.dir && e.name!=null)e.mime=FileTypes.mime(e.name,e.mime);e.size=c.isNull(3)?-1:c.getLong(3);e.date=c.isNull(4)?0:c.getLong(4);e.flags=c.isNull(5)?0:c.getInt(5);if(e.name!=null&&(prefs.getBoolean(e.dir?"hidden_folders":"hidden_files",prefs.getBoolean("hidden",true))||!e.name.startsWith(".")))out.add(e);}}}catch(Exception ex){runOnUiThread(this::error);}String sort=prefs.getString("sort","name");Comparator<Entry> cmp=sort.equals("size")?Comparator.comparingLong(e->e.size):sort.equals("date")?Comparator.comparingLong(e->e.date):sort.equals("type")?Comparator.comparing(e->Objects.toString(e.mime,"")):Comparator.comparing(e->e.name.toLowerCase(Locale.ROOT));if(prefs.getBoolean("desc",false))cmp=cmp.reversed();out.sort(Comparator.comparing((Entry e)->!e.dir).thenComparing(cmp));return out;}
+    private ArrayList<Entry> load(Uri directory, String sort, boolean descending) {
+        boolean hidden = prefs.getBoolean("hidden", true);
+        boolean hiddenFolders = prefs.getBoolean("hidden_folders", hidden);
+        boolean hiddenFiles = prefs.getBoolean("hidden_files", hidden);
+        var entries = new ArrayList<Entry>();
+        String[] columns = {DocumentsContract.Document.COLUMN_DOCUMENT_ID, DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+                DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.COLUMN_SIZE,
+                DocumentsContract.Document.COLUMN_LAST_MODIFIED, DocumentsContract.Document.COLUMN_FLAGS};
+        try {
+            Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(directory, DocumentsContract.getDocumentId(directory));
+            try (Cursor cursor = getContentResolver().query(children, columns, null, null, null)) {
+                while (cursor != null && cursor.moveToNext()) {
+                    String name = cursor.getString(1);
+                    String mime = cursor.getString(2);
+                    boolean folder = DocumentsContract.Document.MIME_TYPE_DIR.equals(mime);
+                    if (name == null || (name.startsWith(".") && !(folder ? hiddenFolders : hiddenFiles))) continue;
+                    Entry entry = new Entry();
+                    entry.uri = DocumentsContract.buildDocumentUriUsingTree(directory, cursor.getString(0));
+                    entry.name = name;
+                    entry.dir = folder;
+                    entry.mime = folder ? mime : FileTypes.mime(name, mime);
+                    entry.size = cursor.isNull(3) ? -1 : cursor.getLong(3);
+                    entry.date = cursor.isNull(4) ? 0 : cursor.getLong(4);
+                    entry.flags = cursor.isNull(5) ? 0 : cursor.getInt(5);
+                    entries.add(entry);
+                }
+            }
+        } catch (Exception failure) {
+            runOnUiThread(this::error);
+        }
+        Comparator<Entry> order = switch (sort) {
+            case "size" -> Comparator.comparingLong(entry -> entry.size);
+            case "date" -> Comparator.comparingLong(entry -> entry.date);
+            case "type" -> Comparator.comparing(entry -> Objects.toString(entry.mime, ""));
+            default -> Comparator.comparing(entry -> entry.name.toLowerCase(Locale.ROOT));
+        };
+        entries.sort(Comparator.comparing((Entry entry) -> !entry.dir).thenComparing(descending ? order.reversed() : order));
+        return entries;
+    }
+
     private void cancelSizeScan() {
         if (sizeScan != null) {
             sizeScan.cancel();
@@ -989,7 +1038,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private void measureFolders(ArrayList<Entry> entries, int token, Runnable rebuild) {
+    private void measureFolders(ArrayList<Entry> entries, int token, String sort, boolean descending, Runnable rebuild) {
         ArrayList<Entry> folders = new ArrayList<>();
         for (Entry entry : entries) if (entry.dir) folders.add(entry);
         if (folders.isEmpty()) return;
@@ -1017,11 +1066,11 @@ public final class MainActivity extends Activity {
             }
             runOnUiThread(() -> {
                 if (cancel.isCanceled() || token != generation || isDestroyed()) return;
-                if (!prefs.getString("sort", "name").equals("size")) return;
+                if (!sort.equals("size")) return;
                 Comparator<Entry> bySize = Comparator.comparingLong(entry -> entry.dir
                         ? entry.folderSize.state() == FolderSizes.State.EXACT ? entry.folderSize.bytes() : -1
                         : entry.size);
-                if (prefs.getBoolean("desc", false)) bySize = bySize.reversed();
+                if (descending) bySize = bySize.reversed();
                 entries.sort(Comparator.comparing((Entry entry) -> !entry.dir)
                         .thenComparing(entry -> entry.dir
                                 ? entry.folderSize.state() != FolderSizes.State.EXACT : entry.size < 0)
@@ -1071,6 +1120,7 @@ public final class MainActivity extends Activity {
             render();
         });
         pasteSelectionButton = control("paste", R.string.paste_action, this::paste);
+        UiControls.longAction(pasteSelectionButton, getString(R.string.duplicate_item), () -> paste(true));
         deleteSelectionButton = control("delete", R.string.delete, this::confirmBatchDelete);
         renameSelectionButton = control("rename", R.string.rename, this::renameSelection);
         archiveSelectionButton = control("archive", R.string.archive_create, this::createArchive);
@@ -1088,6 +1138,7 @@ public final class MainActivity extends Activity {
         clipboardSummary = actionSummary("");
         clipboardControls = actionBar(clipboardSummary);
         pasteButton = control("paste", R.string.ok, this::paste);
+        UiControls.longAction(pasteButton, getString(R.string.duplicate_item), () -> paste(true));
         clipboardControls.addView(pasteButton);
         clearClipboardButton = control("×", R.string.clear_clipboard, () -> {
             clipboard.clear();
@@ -1204,7 +1255,7 @@ public final class MainActivity extends Activity {
             case RAR -> getString(R.string.archive_rar_store);
             default -> format.title;
         }).toArray(String[]::new);
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.archive_formats), labels,
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.archive_formats), labels,
                 (dialog, which) -> nameArchive(parent, sources, formats[which]))
                 .setNegativeButton(R.string.cancel, null).show();
     }
@@ -1215,7 +1266,7 @@ public final class MainActivity extends Activity {
         nameInput.setHint(R.string.zip_name);
         nameInput.setText(getString(R.string.archive_name_default) + format.suffix);
         nameInput.setSelectAllOnFocus(true);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.archive_create).setView(nameInput)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.archive_create).setView(nameInput)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
         dialog.show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -1239,10 +1290,9 @@ public final class MainActivity extends Activity {
         EditText confirmation = newArchivePasswordField(R.string.archive_password_confirm);
         fields.addView(password);
         fields.addView(confirmation);
-        AlertDialog dialog = new AlertDialog.Builder(this).setTitle(R.string.archive_zip_aes)
+        AlertDialog dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.archive_zip_aes)
                 .setMessage(R.string.archive_zip_aes_notice).setView(fields)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.setOnDismissListener(unused -> {
             password.getText().clear();
             confirmation.getText().clear();
@@ -1373,7 +1423,7 @@ public final class MainActivity extends Activity {
                 if (isFinishing() || isDestroyed()) return;
                 progress.dismiss();
                 String message = actualName == null ? getString(outcome) : getString(R.string.zip_created, actualName);
-                new AlertDialog.Builder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
+                new CaptureProtection.DialogBuilder(this).setMessage(message).setPositiveButton(R.string.ok, null).show();
                 render();
             });
         });
@@ -1420,7 +1470,8 @@ public final class MainActivity extends Activity {
         if (copying) return;
         LinkedHashMap<Integer, Runnable> actions = new LinkedHashMap<>();
         if (!selection.isEmpty() && selection.values().stream()
-                .allMatch(entry -> supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_MOVE))) {
+                .allMatch(entry -> supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_MOVE)
+                        || supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_DELETE))) {
             actions.put(R.string.cut, this::cut);
         }
         if (!selection.isEmpty()) {
@@ -1430,7 +1481,7 @@ public final class MainActivity extends Activity {
         actions.put(R.string.back, this::up);
         actions.put(R.string.create_menu, () -> createMenu(tab));
         actions.put(R.string.folder_actions, () -> folderMenu(tab));
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(getString(R.string.selection_actions, selection.size())), actions).show();
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(getString(R.string.selection_actions, selection.size())), actions).show();
     }
 
     private static boolean supports(Entry entry, int flag) {
@@ -1503,7 +1554,7 @@ public final class MainActivity extends Activity {
         if (copying) return;
         ArrayList<Entry> batch = new ArrayList<>(selection.values());
         if (batch.isEmpty()) return;
-        new AlertDialog.Builder(this).setMessage(getString(R.string.delete_batch_confirm, batch.size()))
+        new CaptureProtection.DialogBuilder(this).setMessage(getString(R.string.delete_batch_confirm, batch.size()))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> deleteBatch(batch)).show();
     }
@@ -1542,28 +1593,30 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void paste() {
+    private void paste() { paste(false); }
+
+    private void paste(boolean keepBoth) {
         if (copying || active < 0 || clipboard.isEmpty()) return;
+        if (tabs.get(active).container != null) return;
         Uri destination = tabs.get(active).current();
         Uri source = moveSource;
-        if (source != null && (source.equals(destination)
-                || !Objects.equals(source.getAuthority(), destination.getAuthority())
-                && !RemoteDocumentsProvider.isRemote(source) && !RemoteDocumentsProvider.isRemote(destination))) {
-            new AlertDialog.Builder(this).setMessage(R.string.move_destination)
+        if (source != null && source.equals(destination)) {
+            new CaptureProtection.DialogBuilder(this).setMessage(R.string.move_destination)
                     .setPositiveButton(R.string.ok, null).show();
             return;
         }
-        transfer(List.copyOf(clipboard), source, destination, source == null ? TransferMode.COPY : TransferMode.MOVE);
+        transfer(List.copyOf(clipboard), source, destination,
+                source == null ? TransferMode.COPY : TransferMode.MOVE, keepBoth);
     }
 
     private enum TransferMode { COPY, MOVE, DUPLICATE }
 
     private void duplicate(Tab tab, List<Entry> entries) {
         if (copying || entries.isEmpty()) return;
-        transfer(entries, null, tab.current(), TransferMode.DUPLICATE);
+        transfer(entries, null, tab.current(), TransferMode.DUPLICATE, false);
     }
 
-    private void transfer(List<Entry> batch, Uri source, Uri destination, TransferMode mode) {
+    private void transfer(List<Entry> batch, Uri source, Uri destination, TransferMode mode, boolean keepBoth) {
         copying = true;
         selectionBar();
         TransferProgress progress = new TransferProgress(this, mode == TransferMode.MOVE, batch.size());
@@ -1573,8 +1626,13 @@ public final class MainActivity extends Activity {
                 progress.item(index, entry.name);
                 DocumentTree.checkCancelled(progress::cancelled);
                 switch (mode) {
-                    case MOVE -> moveEntry(entry, source, destination, progress);
-                    case COPY -> FileCopy.copy(getContentResolver(), node(entry), destination, progress::cancelled, progress::bytes);
+                    case MOVE -> moveEntry(entry, source, destination, keepBoth, progress);
+                    case COPY -> {
+                        if (keepBoth) FileCopy.copyKeepingBoth(getContentResolver(), node(entry), destination,
+                                progress::cancelled, progress::bytes);
+                        else FileCopy.copy(getContentResolver(), node(entry), destination,
+                                progress::cancelled, progress::bytes);
+                    }
                     case DUPLICATE -> FileCopy.duplicate(getContentResolver(), node(entry), destination, progress::cancelled, progress::bytes);
                 }
             });
@@ -1601,26 +1659,25 @@ public final class MainActivity extends Activity {
         });
     }
 
-    private void moveEntry(Entry entry, Uri source, Uri destination, TransferProgress progress) throws java.io.IOException {
+    private void moveEntry(Entry entry, Uri source, Uri destination, boolean keepBoth, TransferProgress progress)
+            throws java.io.IOException {
         boolean sameProvider = Objects.equals(source.getAuthority(), destination.getAuthority());
         if (entry.dir && sameProvider && (DocumentsContract.getDocumentId(entry.uri).equals(DocumentsContract.getDocumentId(destination))
                 || DocumentsContract.isChildDocument(getContentResolver(), entry.uri, destination))) {
             throw new java.io.IOException("Cannot move a folder into itself");
         }
-        if ((RemoteDocumentsProvider.isRemote(source) || RemoteDocumentsProvider.isRemote(destination))
-                && !RemoteDocumentsProvider.sameMount(source, destination)) {
-            var content = getContentResolver();
-            var plan = RemoteDocumentsProvider.isRemote(source) || !entry.dir ? List.<DocumentTree.Item>of()
-                    : DocumentTree.snapshot(content, List.of(node(entry)), progress::cancelled);
-            FileCopy.copy(content, node(entry), destination, progress::cancelled, progress::bytes);
-            DocumentTree.checkCancelled(progress::cancelled);
-            if (plan.isEmpty()) {
-                if (!DocumentsContract.deleteDocument(content, entry.uri)) throw new java.io.IOException("Source could not be removed");
-            } else {
-                for (int i = plan.size() - 1; i >= 0; i--) if (!DocumentsContract.deleteDocument(content, plan.get(i).node().uri())) {
-                    throw new java.io.IOException("Source could not be removed");
-                }
+        boolean nativeMove = !keepBoth && sameProvider && (RemoteDocumentsProvider.isRemote(source)
+                ? RemoteDocumentsProvider.sameMount(source, destination)
+                : LocalDocumentsProvider.AUTHORITY.equals(source.getAuthority())
+                        ? LocalDocumentsProvider.sameVolume(source, destination)
+                        : Objects.equals(DocumentsContract.getTreeDocumentId(source),
+                                DocumentsContract.getTreeDocumentId(destination)))
+                && supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_MOVE);
+        if (!nativeMove) {
+            if (!supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_DELETE)) {
+                throw new java.io.IOException("Source cannot be removed");
             }
+            FileCopy.moveAcross(getContentResolver(), node(entry), destination, keepBoth, progress::cancelled, progress::bytes);
             return;
         }
         if (DocumentsContract.moveDocument(getContentResolver(), entry.uri, source, destination) == null) {
@@ -1633,7 +1690,7 @@ public final class MainActivity extends Activity {
     }
 
     private void operationResult(String message) {
-        new AlertDialog.Builder(this).setMessage(message)
+        new CaptureProtection.DialogBuilder(this).setMessage(message)
                 .setPositiveButton(R.string.ok, null).show();
         render();
     }
@@ -1643,21 +1700,18 @@ public final class MainActivity extends Activity {
         String mime = FileTypes.mime(entry.name, entry.mime);
         String extension = FileTypes.extension(entry.name);
         if (FileTypes.tar(entry.name, mime)) {
-            startActivity(new Intent(this, ZipBrowserActivity.class).setData(entry.uri)
-                    .putExtra("name", entry.name).putExtra("tar", true));
+            openArchive(entry, "tar");
         } else if (FileTypes.rar(entry.name, mime)) {
-            startActivity(new Intent(this, ZipBrowserActivity.class).setData(entry.uri)
-                    .putExtra("name", entry.name).putExtra("rar", true));
+            openArchive(entry, "rar");
         } else if (FileTypes.sevenZip(entry.name, mime)) {
-            startActivity(new Intent(this, ZipBrowserActivity.class).setData(entry.uri)
-                    .putExtra("name", entry.name).putExtra("7z", true));
+            openArchive(entry, "7z");
         } else if (mime.equals("application/gzip") || mime.equals("application/x-gzip")
                 || extension.equals("gz") || extension.equals("tgz")) {
             openGzip(entry, false);
         } else if (ConversionFormats.office(extension)) {
             startActivity(new Intent(this, OfficeViewerActivity.class).setData(entry.uri).putExtra("name", entry.name));
         } else if (mime.equals("application/zip") || FileTypes.zipFamily(entry.name)) {
-            startActivity(new Intent(this, ZipBrowserActivity.class).setData(entry.uri).putExtra("name", entry.name));
+            openArchive(entry, "zip");
         } else if (mime.equals("application/pdf") || extension.equals("pdf")) {
             startActivity(new Intent(this, PdfViewerActivity.class).setData(entry.uri).putExtra("name", entry.name));
         } else if (mime.startsWith("image/")) {
@@ -1673,6 +1727,50 @@ public final class MainActivity extends Activity {
             openTextEditor(entry);
         } else {
             openExternal(entry);
+        }
+    }
+
+    private void openArchive(Entry entry, String format) {
+        for (Tab tab : tabs) {
+            if (tab.archive != null && entry.uri.equals(tab.archive.source)) {
+                openArchiveTab(tab);
+                return;
+            }
+        }
+        var tab = new Tab(entry.uri, entry.name);
+        tab.archive = new ArchiveTabState(tab.id, entry.uri, format);
+        tabs.add(tab);
+        drawTabs();
+        openArchiveTab(tab);
+    }
+
+    private void openArchiveTab(Tab tab) {
+        var ids = new ArrayList<String>();
+        var titles = new ArrayList<String>();
+        for (Tab candidate : tabs) {
+            ids.add(candidate.id);
+            titles.add(candidate.name());
+        }
+        startActivityForResult(new Intent(this, ZipBrowserActivity.class).setData(tab.archive.source)
+                .putExtra("name", tab.name()).putExtra(tab.archive.format, true)
+                .putExtra(ArchiveTabState.TAB, tab.id).putStringArrayListExtra(ArchiveTabState.IDS, ids)
+                .putStringArrayListExtra(ArchiveTabState.TITLES, titles), OPEN_ARCHIVE_TAB);
+    }
+
+    private void receiveArchiveTab(int result, Intent data) {
+        if (result != RESULT_OK || data == null) return;
+        String target = data.getStringExtra(ArchiveTabState.TARGET);
+        if (target == null) {
+            section = 0;
+            active = -1;
+            draw();
+            return;
+        }
+        for (int i = 0; i < tabs.size(); i++) {
+            if (target.equals(tabs.get(i).id)) {
+                selectTab(i);
+                break;
+            }
         }
     }
 
@@ -1701,12 +1799,12 @@ public final class MainActivity extends Activity {
                 ? currentEntries : List.of(current);
         for (Entry entry : galleryEntries) {
             if (!entry.dir && entry.mime != null && entry.mime.startsWith("image/")) {
-                photos.add(new MediaViewerActivity.ImageFile(entry.uri, entry.name, entry.size));
+                photos.add(new MediaViewerActivity.ImageFile(entry.uri, entry.name, entry.size, entry.date));
             }
         }
         try {
             MediaViewerActivity.openGallery(this,
-                    new MediaViewerActivity.ImageFile(current.uri, current.name, current.size), photos, mime);
+                    new MediaViewerActivity.ImageFile(current.uri, current.name, current.size, current.date), photos, mime);
         } catch (RuntimeException unavailable) {
             error();
         }
@@ -1764,16 +1862,24 @@ public final class MainActivity extends Activity {
     }
 
     private void requestContainerPassword(Entry entry) {
+        java.util.concurrent.Callable<ContainerHeader.Source> writable =
+                LocalDocumentsProvider.AUTHORITY.equals(entry.uri.getAuthority())
+                        && supports(entry, DocumentsContract.Document.FLAG_SUPPORTS_WRITE) ? () -> {
+                    var descriptor = getContentResolver().openFileDescriptor(entry.uri, "rw");
+                    if (descriptor == null) throw new java.io.IOException("No writable source descriptor");
+                    return new LocalWritableContainer(descriptor);
+                } : null;
         requestContainerPassword(entry.name, entry.uri, null, () -> {
             ParcelFileDescriptor descriptor = getContentResolver().openFileDescriptor(entry.uri, "r");
             if (descriptor == null) throw new java.io.IOException("No source descriptor");
             var stream = new ParcelFileDescriptor.AutoCloseInputStream(descriptor);
             return ContainerHeader.source(stream.getChannel(), stream);
-        });
+        }, writable);
     }
 
     private void requestContainerPassword(String name, Uri source, ContainerBrowser parent,
-            java.util.concurrent.Callable<ContainerHeader.Source> openSource) {
+            java.util.concurrent.Callable<ContainerHeader.Source> openSource,
+            java.util.concurrent.Callable<ContainerHeader.Source> openWritableSource) {
         EditText input = new EditText(this);
         input.setSingleLine(true);
         input.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -1807,6 +1913,10 @@ public final class MainActivity extends Activity {
         CheckBox hiddenVolume = new CheckBox(this);
         hiddenVolume.setText(R.string.container_hidden);
         fields.addView(hiddenVolume);
+        var readOnly = new CheckBox(this);
+        readOnly.setText(R.string.property_read_only);
+        readOnly.setChecked(true);
+        if (openWritableSource != null) fields.addView(readOnly);
         ArrayList<Uri> keyfiles = new ArrayList<>();
         Button keyfilePicker = button(getString(R.string.container_choose_keyfiles), () -> {});
         Button clearKeyfiles = button(getString(R.string.container_clear_keyfiles), () -> {
@@ -1822,9 +1932,8 @@ public final class MainActivity extends Activity {
         fields.addView(clearKeyfiles);
         ScrollView fieldScroll = new ScrollView(this);
         fieldScroll.addView(fields);
-        AlertDialog passwordDialog = new AlertDialog.Builder(this).setTitle(name).setView(fieldScroll)
+        AlertDialog passwordDialog = new CaptureProtection.DialogBuilder(this).setTitle(name).setView(fieldScroll)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).create();
-        passwordDialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         passwordDialog.setOnDismissListener(d -> {
             input.getText().clear();
             pimInput.getText().clear();
@@ -1849,7 +1958,8 @@ public final class MainActivity extends Activity {
             List<Uri> selectedKeys = List.copyOf(keyfiles);
 
             passwordDialog.dismiss();
-            inspectContainer(name, source, parent, openSource, profile, password, pim,
+            boolean writableMount = openWritableSource != null && !readOnly.isChecked();
+            inspectContainer(name, source, parent, writableMount ? openWritableSource : openSource, profile, password, pim,
                     backup.isChecked(),
                     hiddenVolume.isChecked(), selectedKeys);
         });
@@ -1859,9 +1969,8 @@ public final class MainActivity extends Activity {
             java.util.concurrent.Callable<ContainerHeader.Source> openSource,
             ContainerKdf profile, char[] password, int pim, boolean backup, boolean hidden, List<Uri> keyfiles) {
         var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.container_inspect)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.container_inspect)
                 .setMessage(R.string.container_unlocking).setNegativeButton(R.string.cancel, null).create();
-        progress.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         progress.setOnCancelListener(dialog -> cancelled.set(true));
         progress.setOnDismissListener(dialog -> cancelled.set(true));
         progress.show();
@@ -1936,7 +2045,7 @@ public final class MainActivity extends Activity {
                     showContainerBrowser(inspected, source, name, message, parent);
                     return;
                 }
-                AlertDialog.Builder dialog = new AlertDialog.Builder(this).setTitle(R.string.container_inspect)
+                AlertDialog.Builder dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.container_inspect)
                         .setMessage(message).setPositiveButton(R.string.ok, null);
                 if (inspected != null && inspected.rootError()) {
                     dialog.setMessage(message + "\n" + getString(R.string.container_root_error));
@@ -1948,7 +2057,6 @@ public final class MainActivity extends Activity {
 
     private void showPrivateDialog(AlertDialog.Builder builder) {
         AlertDialog dialog = builder.create();
-        dialog.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         dialog.show();
     }
 
@@ -1962,6 +2070,35 @@ public final class MainActivity extends Activity {
             batchExportResult = null;
             error();
         }
+    }
+
+    private void pickContainerFile(java.util.function.Consumer<List<Uri>> selected) {
+        containerImportResult = selected;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*")
+                    .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true), PICK_CONTAINER_FILE);
+        } catch (RuntimeException unavailable) {
+            containerImportResult = null;
+            error();
+        }
+    }
+
+    private void receiveContainerFile(int result, Intent data) {
+        var receiver = containerImportResult;
+        containerImportResult = null;
+        if (receiver == null || result != RESULT_OK || data == null) return;
+        var sources = new LinkedHashSet<Uri>();
+        if (data.getData() != null) sources.add(data.getData());
+        var clip = data.getClipData();
+        if (clip != null) {
+            if (clip.getItemCount() > DocumentTree.MAX_ENTRIES) { error(); return; }
+            for (int i = 0; i < clip.getItemCount(); i++) {
+                Uri uri = clip.getItemAt(i).getUri();
+                if (uri != null) sources.add(uri);
+            }
+        }
+        sources.removeIf(uri -> !"content".equals(uri.getScheme()));
+        if (!sources.isEmpty()) receiver.accept(List.copyOf(sources));
     }
 
     private void receiveBatchDestination(int result, Intent data) {
@@ -2002,9 +2139,9 @@ public final class MainActivity extends Activity {
                 (destinationName, mime, receiver) -> pickContainerDestination(destinationName, mime, output -> {
                     if (!isSafeExportDestination(source, output)) error();
                     else receiver.accept(output);
-                }), this::pickBatchDestination, output -> isSafeExportDestination(source, output),
+                }), this::pickBatchDestination, this::pickContainerFile, output -> isSafeExportDestination(source, output),
                 this::openContainerTab, this::confirmUnmount,
-                (outer, nestedName, openSource) -> requestContainerPassword(nestedName, source, outer, openSource), parent));
+                (outer, nestedName, openSource) -> requestContainerPassword(nestedName, source, outer, openSource, null), parent));
     }
 
     private void openContainerTab(ContainerBrowser browser) {
@@ -2050,7 +2187,7 @@ public final class MainActivity extends Activity {
                     if (cancelled.get()) return;
                     TextView value = text(result == null ? getString(R.string.error) : result, 16, fg);
                     value.setTextIsSelectable(result != null);
-                    new AlertDialog.Builder(this).setTitle(R.string.checksum).setView(value)
+                    new CaptureProtection.DialogBuilder(this).setTitle(R.string.checksum).setView(value)
                             .setPositiveButton(R.string.ok, null).show();
                 });
             }
@@ -2059,7 +2196,7 @@ public final class MainActivity extends Activity {
 
     private void checkRandomAccess(Entry e){
         Toast.makeText(this,R.string.checking_access,Toast.LENGTH_SHORT).show();
-        io.execute(()->{boolean ok=false;try(android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(e.uri,"r")){if(fd!=null)try(java.io.FileInputStream stream=new java.io.FileInputStream(fd.getFileDescriptor())){java.nio.channels.FileChannel channel=stream.getChannel();long size=channel.size();if(size>0){java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(1);int a=channel.read(b,0);b.clear();int z=channel.read(b,size-1);ok=a==1&&z==1;}}}catch(Exception ignored){}boolean available=ok;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new AlertDialog.Builder(this).setTitle(R.string.check_random_access).setMessage(available?R.string.random_access_yes:R.string.random_access_no).setPositiveButton(R.string.ok,null).show();});});
+        io.execute(()->{boolean ok=false;try(android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(e.uri,"r")){if(fd!=null)try(java.io.FileInputStream stream=new java.io.FileInputStream(fd.getFileDescriptor())){java.nio.channels.FileChannel channel=stream.getChannel();long size=channel.size();if(size>0){java.nio.ByteBuffer b=java.nio.ByteBuffer.allocate(1);int a=channel.read(b,0);b.clear();int z=channel.read(b,size-1);ok=a==1&&z==1;}}}catch(Exception ignored){}boolean available=ok;runOnUiThread(()->{if(!isFinishing()&&!isDestroyed())new CaptureProtection.DialogBuilder(this).setTitle(R.string.check_random_access).setMessage(available?R.string.random_access_yes:R.string.random_access_no).setPositiveButton(R.string.ok,null).show();});});
     }
     private void shareEntry(Entry entry) {
         if (!entry.dir) {
@@ -2097,7 +2234,7 @@ public final class MainActivity extends Activity {
 
     private void shareZip(List<Entry> entries, String name) {
         var cancelled = new java.util.concurrent.atomic.AtomicBoolean();
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.share_item)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.share_item)
                 .setMessage(R.string.share_preparing).setNegativeButton(R.string.cancel, null).create();
         progress.setOnDismissListener(dialog -> cancelled.set(true));
         progress.show();
@@ -2117,7 +2254,7 @@ public final class MainActivity extends Activity {
                 if (cancelled.get() || isFinishing() || isDestroyed()) return;
                 progress.dismiss();
                 if (plan == null) {
-                    new AlertDialog.Builder(this).setMessage(R.string.share_zip_error)
+                    new CaptureProtection.DialogBuilder(this).setMessage(R.string.share_zip_error)
                             .setPositiveButton(R.string.ok, null).show();
                     return;
                 }
@@ -2174,7 +2311,7 @@ public final class MainActivity extends Activity {
         actions.put(R.string.share_item, () -> shareEntry(entry));
         if (!copying) actions.put(R.string.duplicate_item, () -> duplicate(tab, List.of(entry)));
         actions.put(R.string.rename, () -> renameEntry(entry));
-        actions.put(R.string.delete, () -> new AlertDialog.Builder(this).setMessage(R.string.delete_confirm)
+        actions.put(R.string.delete, () -> new CaptureProtection.DialogBuilder(this).setMessage(R.string.delete_confirm)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.delete, (dialog, which) -> {
                     try {
                         if (!DocumentsContract.deleteDocument(getContentResolver(), entry.uri)) error();
@@ -2188,7 +2325,7 @@ public final class MainActivity extends Activity {
                         error();
                     }
                 }).show());
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(entry.name), actions).show();
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(entry.name), actions).show();
     }
 
     private void showEntryProperties(Tab tab, Entry entry) {
@@ -2224,7 +2361,7 @@ public final class MainActivity extends Activity {
         input.setText(initial);
         input.setSelectAllOnFocus(true);
         input.setImeOptions(android.view.inputmethod.EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING);
-        new AlertDialog.Builder(this).setTitle(title).setView(input).setNegativeButton(R.string.cancel, null)
+        new CaptureProtection.DialogBuilder(this).setTitle(title).setView(input).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.ok, (dialog, which) -> {
                     String name = input.getText().toString().trim();
                     if (!name.isEmpty()) done.accept(name);
@@ -2232,22 +2369,25 @@ public final class MainActivity extends Activity {
     }
     private void input(String initial, Done done) { input(R.string.folder_name, initial, done); }
     private void createMenu(Tab t) {
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.create_menu),
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.create_menu),
                 new int[]{R.string.create, R.string.create_file}, (dialog, choice) -> create(t, choice == 0)).show();
     }
     private void create(Tab t,boolean folder){input("",s->{try{if(DocumentsContract.createDocument(getContentResolver(),t.current(),folder?DocumentsContract.Document.MIME_TYPE_DIR:"application/octet-stream",s)==null)error();render();}catch(Exception ex){error();}});}
     private void folderMenu(Tab tab) {
-        int[] labels = {R.string.refresh, R.string.search_recursive, R.string.add_favorite, R.string.select_visible};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.folder_actions),labels, (dialog, which) -> {
-            if (which == 0) render();
-            else if (which == 1) chooseRecursiveSearch(tab);
-            else if (which == 2) {
-                Set<String> favorites = saved("favorites");
-                favorites.add(tab.current().toString());
-                save("favorites", favorites);
-                Toast.makeText(this, R.string.favorite_added, Toast.LENGTH_SHORT).show();
-            } else selectVisible();
-        }).show();
+        var actions = new LinkedHashMap<Integer, Runnable>();
+        actions.put(R.string.refresh, this::render);
+        actions.put(R.string.search_recursive, () -> chooseRecursiveSearch(tab));
+        actions.put(R.string.add_favorite, () -> {
+            Set<String> favorites = saved("favorites");
+            favorites.add(tab.current().toString());
+            save("favorites", favorites);
+            Toast.makeText(this, R.string.favorite_added, Toast.LENGTH_SHORT).show();
+        });
+        actions.put(R.string.select_visible, this::selectVisible);
+        if (!copying && !clipboard.isEmpty() && (moveSource == null || !moveSource.equals(tab.current()))) {
+            actions.put(R.string.duplicate_item, () -> paste(true));
+        }
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.folder_actions), actions).show();
     }
 
     private void chooseRecursiveSearch(Tab tab) {
@@ -2265,9 +2405,8 @@ public final class MainActivity extends Activity {
         working.setIndeterminate(true);
         working.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(accent));
         card.addView(working);
-        AlertDialog progress = new AlertDialog.Builder(this).setTitle(R.string.search_recursive).setView(card)
+        AlertDialog progress = new CaptureProtection.DialogBuilder(this).setTitle(R.string.search_recursive).setView(card)
                 .setNegativeButton(R.string.cancel, null).create();
-        progress.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         progress.setOnDismissListener(dialog -> {
             cancel.cancel();
             if (searchTask == cancel) searchTask = null;
@@ -2371,7 +2510,7 @@ public final class MainActivity extends Activity {
             return;
         }
         int[] labels = {R.string.container_open_file, R.string.search_open_parent};
-        showPrivateDialog(UiControls.menu(new AlertDialog.Builder(this).setTitle(found.name), labels, (d, which) -> {
+        showPrivateDialog(UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(found.name), labels, (d, which) -> {
             if (which == 1) {
                 openRoot(DocumentsContract.buildDocumentUriUsingTree(rootUri, match.parent().id()), match.parent().name());
                 return;
@@ -2400,6 +2539,7 @@ public final class MainActivity extends Activity {
         toggle.setChecked(prefs.getBoolean(key, fallback));
         toggle.setOnCheckedChangeListener((button, enabled) -> {
             prefs.edit().putBoolean(key, enabled).apply();
+            if (CaptureProtection.SETTING.equals(key)) CaptureProtection.apply(getWindow());
             if (key.equals("font_bold") || key.equals("theme_effects")) draw();
         });
         addSettingsRow(rows, toggle);
@@ -2414,7 +2554,7 @@ public final class MainActivity extends Activity {
         int current = prefs.getInt("font_percent", 100);
         String[] labels = Arrays.stream(scales).mapToObj(value -> value + "%").toArray(String[]::new);
         addSettingChoice(rows, R.string.font_scale, current + "%", () ->
-                new AlertDialog.Builder(this).setTitle(R.string.font_scale)
+                new CaptureProtection.DialogBuilder(this).setTitle(R.string.font_scale)
                         .setSingleChoiceItems(labels, Arrays.binarySearch(scales, current), (dialog, position) -> {
                             prefs.edit().putInt("font_percent", scales[position]).apply();
                             dialog.dismiss();
@@ -2446,7 +2586,7 @@ public final class MainActivity extends Activity {
                 return row;
             }
         };
-        new AlertDialog.Builder(this).setTitle(chooseFamily ? R.string.theme_family : R.string.theme_accent)
+        new CaptureProtection.DialogBuilder(this).setTitle(chooseFamily ? R.string.theme_family : R.string.theme_accent)
                 .setSingleChoiceItems(choices, chooseFamily ? family : accentChoice + 1, (dialog, position) -> {
                     prefs.edit().putInt(chooseFamily ? "palette_family" : "accent",
                             chooseFamily ? position : position - 1).apply();
@@ -2478,7 +2618,8 @@ public final class MainActivity extends Activity {
             case "type" -> R.string.sort_type;
             default -> R.string.sort_name;
         };
-        addSettingChoice(catalog, R.string.sort, getString(order), this::chooseFolderSort);
+        addSettingChoice(catalog, R.string.sort, getString(order) + " · "
+                + getString(prefs.getBoolean("desc", false) ? R.string.descending : R.string.ascending), this::chooseFolderSort);
         check(catalog, R.string.hidden_files, "hidden_files", prefs.getBoolean("hidden", true));
         check(catalog, R.string.hidden_folders, "hidden_folders", prefs.getBoolean("hidden", true));
         check(catalog, R.string.extensions, "extensions", true);
@@ -2545,15 +2686,25 @@ public final class MainActivity extends Activity {
         }
         int selectedLanguage = language;
         addSettingChoice(languageRows, R.string.language, languages[selectedLanguage], () ->
-                new AlertDialog.Builder(this).setTitle(R.string.language).setSingleChoiceItems(languages, selectedLanguage, (dialog, which) -> {
+                new CaptureProtection.DialogBuilder(this).setTitle(R.string.language).setSingleChoiceItems(languages, selectedLanguage, (dialog, which) -> {
                     dialog.dismiss();
                     manager.setApplicationLocales(android.os.LocaleList.forLanguageTags(codes.get(which)));
                 }).setNegativeButton(R.string.cancel, null).show());
 
         LinearLayout about = settingsGroup(layout, R.string.settings_application);
+        check(about, R.string.settings_block_screenshots, CaptureProtection.SETTING, true);
+        addSettingChoice(about, R.string.privacy_audit, null, () -> showPrivacyAudit(false));
+        addSettingChoice(about, R.string.privacy_system, null, () -> showPrivacyAudit(true));
         addSettingChoice(about, R.string.about_app, appVersion(), this::aboutApp);
         ScrollView page = settingsScroll;
         page.post(() -> { if (settingsScroll == page) page.scrollTo(0, settingsPosition); });
+    }
+
+    private void showPrivacyAudit(boolean systemFirst) {
+        PrivacyAudit.show(this, sizeWorker, systemFirst,
+                () -> new PrivacyAudit.Memory(clipboard.size(), currentEntries.size(), tabs.size(), thumbnails.memoryBytes(),
+                        RemoteDocumentsProvider.mountedCount(), (int) tabs.stream().filter(tab -> tab.container != null).count()),
+                () -> { clipboard.clear(); moveSource = null; }, thumbnails::clear);
     }
 
     private LinearLayout settingsGroup(LinearLayout layout, int title) {
@@ -2655,7 +2806,7 @@ public final class MainActivity extends Activity {
         components.setTextColor(palette.muted());
         components.setPadding(0, inset, 0, inset / 2);
         content.addView(components);
-        var dialog = new AlertDialog.Builder(this).setTitle(R.string.app_name).setView(scroll)
+        var dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.app_name).setView(scroll)
                 .setPositiveButton(R.string.close, null).create();
         for (int label : new int[]{R.string.about_licenses, R.string.about_source_notices}) {
             var action = UiControls.text(this, getString(label), palette.foreground(), palette.tile(), palette.accent(), () -> {
@@ -2696,7 +2847,7 @@ public final class MainActivity extends Activity {
                 "bzip2", "xz", "xz-0bsd", "lz4", "zstd", "mbedtls", "zlib",
                 "commons-compress-1.28.0", "commons-io-2.21.0", "commons-codec-1.20.0", "commons-lang3-3.18.0", "xz-1.12",
                 "smb-components", "jsch", "ocr", "ffmpeg", "office", "pdfbox", "liberation-ofl", "terminal"};
-        UiControls.menu(new AlertDialog.Builder(this).setTitle(R.string.about_licenses), names,
+        UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.about_licenses), names,
                 (dialog, which) -> { if (files[which].equals("ffmpeg")) showFfmpegLicenses("ffmpeg-native"); else showLicense(names[which], files[which]); })
                 .setNegativeButton(R.string.close, null).show();
     }
@@ -2707,7 +2858,7 @@ public final class MainActivity extends Activity {
             if (entries == null || entries.length == 0) return;
             java.util.Arrays.sort(entries, java.util.Comparator.<String>comparingInt(item -> item.equals("NOTICE.txt") ? 0 : 1)
                     .thenComparing(java.util.Comparator.naturalOrder()));
-            UiControls.menu(new AlertDialog.Builder(this).setTitle("FFmpegKit / FFmpeg"), entries, (dialog, index) -> {
+            UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle("FFmpegKit / FFmpeg"), entries, (dialog, index) -> {
                 String name = entries[index];
                 String path = directory + "/" + name;
                 try {
@@ -2733,7 +2884,7 @@ public final class MainActivity extends Activity {
             text.setTextIsSelectable(true);
             text.setText(license);
             scroll.addView(text);
-            new AlertDialog.Builder(this).setTitle(title).setView(scroll)
+            new CaptureProtection.DialogBuilder(this).setTitle(title).setView(scroll)
                     .setPositiveButton(R.string.close, null).show();
         } catch (java.io.IOException unavailable) {
             error();
@@ -2749,7 +2900,7 @@ public final class MainActivity extends Activity {
             choices[i] = PlaybackScreen.speedText(speeds[i]);
             if (speeds[i] == current) checked = i;
         }
-        new AlertDialog.Builder(this).setTitle(R.string.settings_default_speed).setSingleChoiceItems(choices, checked, (dialog, which) -> {
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.settings_default_speed).setSingleChoiceItems(choices, checked, (dialog, which) -> {
             prefs.edit().putFloat("playback_default_speed", speeds[which]).apply();
             dialog.dismiss();
             render();
@@ -2760,7 +2911,7 @@ public final class MainActivity extends Activity {
         int[] values = {0, 1, 2, 3, 4, 5, 6};
         int current = prefs.getInt(AdaptiveFileGrid.COLUMN_SETTING, 0);
         String[] labels = Arrays.stream(values).mapToObj(this::gridColumnsLabel).toArray(String[]::new);
-        new AlertDialog.Builder(this).setTitle(R.string.settings_grid_columns)
+        new CaptureProtection.DialogBuilder(this).setTitle(R.string.settings_grid_columns)
                 .setSingleChoiceItems(labels, Arrays.binarySearch(values, current), (dialog, which) -> {
                     prefs.edit().putInt(AdaptiveFileGrid.COLUMN_SETTING, values[which]).apply();
                     dialog.dismiss();
@@ -2769,8 +2920,7 @@ public final class MainActivity extends Activity {
     }
 
     private String gridColumnsLabel(int columns) {
-        if (columns <= 0) return getString(R.string.view_auto);
-        return getResources().getQuantityString(R.plurals.grid_up_to_columns, columns, columns);
+        return FileViewOptions.columnsLabel(this, columns);
     }
     private void up(){if(active>=0){Tab t=tabs.get(active);if(t.container!=null && t.container.goUp())return;if(t.path.size()>1){t.path.remove(t.path.size()-1);t.names.remove(t.names.size()-1);draw();}else{active=-1;draw();}}}
     @Override public void onBackPressed(){if(section!=0){section=0;draw();}else if(active>=0){if(tabs.get(active).container==null&&selectingFiles)exitSelection();else up();}else super.onBackPressed();}
@@ -2781,7 +2931,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onDestroy(){StorageAnalysisActivity.remove(analysisSession);generation++;if(transferProgress!=null)transferProgress.stop();if(storageManager!=null)storageManager.unregisterStorageVolumeCallback(storageCallback);thumbnails.close();ui.removeCallbacksAndMessages(null);cancelSizeScan();sizeWorker.shutdownNow();if(searchTask!=null)searchTask.cancel();searches.shutdownNow();closeNetworkTerminal();for(Tab tab:tabs){if(tab.container!=null)tab.container.close();else if(!isChangingConfigurations()&&RemoteDocumentsProvider.isRemote(tab.root))RemoteDocumentsProvider.release(tab.root);}mounts.shutdown();io.shutdownNow();super.onDestroy();}
+    @Override protected void onDestroy(){StorageAnalysisActivity.remove(analysisSession);generation++;if(transferProgress!=null)transferProgress.stop();if(storageManager!=null)storageManager.unregisterStorageVolumeCallback(storageCallback);thumbnails.close();ui.removeCallbacksAndMessages(null);cancelSizeScan();sizeWorker.shutdownNow();if(searchTask!=null)searchTask.cancel();searches.shutdownNow();closeNetworkTerminal();for(Tab tab:tabs){if(tab.archive!=null&&!isChangingConfigurations())ArchiveTabState.remove(tab.id);if(tab.container!=null)tab.container.close();else if(!isChangingConfigurations()&&RemoteDocumentsProvider.isRemote(tab.root))RemoteDocumentsProvider.release(tab.root);}mounts.shutdown();io.shutdownNow();super.onDestroy();}
 }
 
 

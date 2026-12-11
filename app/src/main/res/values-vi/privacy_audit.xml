@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Kiểm tra quyền riêng tư</string>
+    <string name="privacy_audit_scope">Trạng thái dữ liệu ứng dụng. Không kiểm tra nội dung bộ nhớ.</string>
+    <string name="privacy_memory">Heap Java đã dùng</string>
+    <string name="audit_clipboard">Danh sách sao chép</string>
+    <string name="audit_listing">Danh sách thư mục hiện tại</string>
+    <string name="audit_tabs">Thẻ đang mở</string>
+    <string name="privacy_thumbnails">Ảnh thu nhỏ trong RAM</string>
+    <string name="audit_remotes">Phiên mạng</string>
+    <string name="audit_containers">Vùng chứa đã gắn</string>
+    <string name="audit_grants">Quyền tệp đã lưu</string>
+    <string name="privacy_cache">Tệp tạm thời</string>
+    <string name="privacy_private_files">Tệp riêng tư</string>
+    <string name="privacy_system">Hoạt động đáng ngờ của ứng dụng khác</string>
+    <string name="privacy_system_scope">Android hiển thị cài đặt, không hiển thị lịch sử của ứng dụng khác. Các tín hiệu này không chứng minh việc theo dõi.</string>
+    <string name="privacy_accessibility">Dịch vụ hỗ trợ tiếp cận đang bật</string>
+    <string name="privacy_adb">Gỡ lỗi USB</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Сайланган файллар зурлыгы: %1$s</string>
+    <string name="privacy_grant_consequence">Рөхсәтне кире алыргамы? Android яңадан керү рөхсәтен сорарга мөмкин.</string>
+    <string name="privacy_profile_consequence">Профильне һәм сакланган тоташу мәгълүматын бетерергәме?</string>
+</resources>

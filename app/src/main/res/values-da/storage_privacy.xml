@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Bloker skærmbilleder</string>
+    <string name="disk_duplicates">Dubletfiler</string>
+    <string name="disk_compare">Sammenlign scanninger</string>
+</resources>

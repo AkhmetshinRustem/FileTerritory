@@ -26,6 +26,10 @@ final class FolderScroll<K, I> {
             list.setSelection(0);
             return;
         }
+        if (anchor.position() < count && Objects.equals(anchor.item(), itemAt.apply(anchor.position()))) {
+            list.setSelectionFromTop(anchor.position(), anchor.offset());
+            return;
+        }
         for (int i = 0; i < count; i++) {
             if (Objects.equals(anchor.item(), itemAt.apply(i))) {
                 list.setSelectionFromTop(i, anchor.offset());

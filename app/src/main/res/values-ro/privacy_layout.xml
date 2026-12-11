@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Sistem</string>
+    <string name="privacy_session">Sesiunea curentă</string>
+    <string name="privacy_enabled">Activată</string>
+    <string name="privacy_disabled">Dezactivată</string>
+    <string name="privacy_app_settings">Setările aplicațiilor Android</string>
+</resources>

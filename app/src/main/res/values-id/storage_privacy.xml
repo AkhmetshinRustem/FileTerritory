@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Blokir tangkapan layar</string>
+    <string name="disk_duplicates">File duplikat</string>
+    <string name="disk_compare">Bandingkan hasil pemindaian</string>
+</resources>

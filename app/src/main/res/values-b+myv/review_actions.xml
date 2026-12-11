@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Вешкезь файлть: %1$s</string>
+    <string name="privacy_grant_consequence">Нолдамонть кирдемс? Android нейке вешни нолдамо.</string>
+    <string name="privacy_profile_consequence">Профиленть ды ванстозь сюлмавксонь даннайтнень нардамс?</string>
+</resources>

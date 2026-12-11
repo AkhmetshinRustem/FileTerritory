@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Sekat tangkapan skrin</string>
+    <string name="disk_duplicates">Fail pendua</string>
+    <string name="disk_compare">Bandingkan imbasan</string>
+</resources>

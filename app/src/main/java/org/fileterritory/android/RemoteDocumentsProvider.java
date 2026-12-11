@@ -61,6 +61,21 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
     }
 
     static boolean isRemote(Uri uri) { return uri != null && AUTHORITY.equals(uri.getAuthority()); }
+    static int mountedCount() { return mounted.size(); }
+
+    static byte[] thumbnailBytes(Uri uri, int limit) throws IOException {
+        var item = location(DocumentsContract.getDocumentId(uri));
+        synchronized (item.mount()) {
+            class Buffer extends java.io.ByteArrayOutputStream {
+                void wipe() { java.util.Arrays.fill(buf, (byte) 0); }
+            }
+            var buffer = new Buffer();
+            try {
+                item.mount().storage().downloadTo(item.path(), buffer, limit);
+                return buffer.toByteArray();
+            } finally { buffer.wipe(); }
+        }
+    }
 
     static boolean sameMount(Uri first, Uri second) {
         return isRemote(first) && isRemote(second)
@@ -236,6 +251,15 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
 
     static void write(Uri uri, InputStream input, BooleanSupplier cancelled, LongConsumer progress) throws IOException {
         replace(location(DocumentsContract.getDocumentId(uri)), input, cancelled, progress);
+    }
+
+    static InputStream openTransferInput(ContentResolver resolver, Uri uri, Uri destination) throws IOException {
+        if (isRemote(uri) && (destination == null || !sameMount(uri, destination))) {
+            var item = location(DocumentsContract.getDocumentId(uri));
+            var storage = item.mount().storage();
+            if (storage instanceof SmbStorage || storage instanceof SftpStorage) return storage.open(item.path());
+        }
+        return resolver.openInputStream(uri);
     }
 
     static OutputStream openOutput(ContentResolver resolver, Uri destination, String mode) throws IOException {

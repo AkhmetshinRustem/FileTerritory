@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">سیستم</string>
+    <string name="privacy_session">نشست فعلی</string>
+    <string name="privacy_enabled">روشن</string>
+    <string name="privacy_disabled">خاموش</string>
+    <string name="privacy_app_settings">تنظیمات برنامه‌های Android</string>
+</resources>

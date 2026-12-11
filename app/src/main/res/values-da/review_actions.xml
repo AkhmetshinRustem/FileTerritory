@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Størrelse på valgte filer: %1$s</string>
+    <string name="privacy_grant_consequence">Tilbagekald tilladelsen? Android kan bede om adgang igen.</string>
+    <string name="privacy_profile_consequence">Slet profilen og de gemte forbindelsesoplysninger?</string>
+</resources>

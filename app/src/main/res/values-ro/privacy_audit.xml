@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Audit de confidențialitate</string>
+    <string name="privacy_audit_scope">Starea datelor aplicației. Conținutul memoriei nu este inspectat.</string>
+    <string name="privacy_memory">Memorie Java utilizată</string>
+    <string name="audit_clipboard">Listă de copiere</string>
+    <string name="audit_listing">Lista folderului curent</string>
+    <string name="audit_tabs">File deschise</string>
+    <string name="privacy_thumbnails">Miniaturi în RAM</string>
+    <string name="audit_remotes">Sesiuni de rețea</string>
+    <string name="audit_containers">Containere montate</string>
+    <string name="audit_grants">Permisiuni de fișiere păstrate</string>
+    <string name="privacy_cache">Fișiere temporare</string>
+    <string name="privacy_private_files">Fișiere private</string>
+    <string name="privacy_system">Activitate suspectă a altor aplicații</string>
+    <string name="privacy_system_scope">Android afișează setări, nu istoricul altor aplicații. Aceste semnale nu dovedesc supravegherea.</string>
+    <string name="privacy_accessibility">Servicii de accesibilitate active</string>
+    <string name="privacy_adb">Depanare USB</string>
+</resources>

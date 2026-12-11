@@ -114,11 +114,7 @@ final class ExFat {
 
         private FatRoot.Entry parse() {
             ByteBuffer fields = littleEndian(set);
-            int checksum = 0;
-            for (int i = 0; i < total * 32; i++) {
-                if (i == 2 || i == 3) continue;
-                checksum = (((checksum & 1) << 15) + (checksum >>> 1) + Byte.toUnsignedInt(set[i])) & 0xffff;
-            }
+            int checksum = entryChecksum(set, total * 32);
             if (checksum != Short.toUnsignedInt(fields.getShort(2)) || set[32] != (byte) 0xc0) return null;
             int length = Byte.toUnsignedInt(set[35]);
             if (length == 0 || total != 2 + (length + 14) / 15) return null;
@@ -138,13 +134,35 @@ final class ExFat {
             boolean contiguous = (set[33] & 2) != 0;
             if (initialized < 0 || size < initialized || (size > 0 && (cluster < 2 || cluster > clusters + 1))
                     || (directory && (size == 0 || size != initialized))) return null;
-            return new FatRoot.Entry(name.toString(), directory, size, cluster, contiguous, initialized);
+            return new FatRoot.Entry(name.toString(), directory, size, cluster, contiguous, initialized,
+                    (fields.getShort(4) & 1) != 0);
         }
 
         FatRoot.Listing result(boolean limited) {
             Arrays.fill(set, (byte) 0);
             return new FatRoot.Listing("exFAT", List.copyOf(entries), limited);
         }
+    }
+
+    static FatRoot.Entry parseEntrySet(byte[] set, long clusters) {
+        Parser parser = new Parser(clusters);
+        parser.total = set.length / 32;
+        System.arraycopy(set, 0, parser.set, 0, set.length);
+        FatRoot.Entry entry = parser.parse();
+        Arrays.fill(parser.set, (byte) 0);
+        return entry;
+    }
+
+    static int entryChecksum(byte[] set, int length) {
+        int checksum = 0;
+        for (int i = 0; i < length; i++) {
+            if (i != 2 && i != 3) checksum = rotateAdd(checksum, Byte.toUnsignedInt(set[i]));
+        }
+        return checksum;
+    }
+
+    static int rotateAdd(int value, int next) {
+        return (((value & 1) << 15) + (value >>> 1) + next) & 0xffff;
     }
 
     private static ByteBuffer littleEndian(byte[] data) {

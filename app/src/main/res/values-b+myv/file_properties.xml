@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Кемиень коякст</string>
+    <string name="property_duration">Кувалмосо</string>
+    <string name="property_title">Лем</string>
+    <string name="property_artist">Мороиця</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Сёрмат невтемасо</string>
+    <string name="property_page_count">Лопань ламот</string>
+    <string name="property_current_page">Течинь лопа</string>
+</resources>

@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Ukaguzi wa faragha</string>
+    <string name="privacy_audit_scope">Hali ya data ya programu. Yaliyomo kwenye kumbukumbu hayakaguliwi.</string>
+    <string name="privacy_memory">Heap ya Java inayotumika</string>
+    <string name="audit_clipboard">Orodha ya kunakili</string>
+    <string name="audit_listing">Orodha ya folda ya sasa</string>
+    <string name="audit_tabs">Vichupo vilivyofunguliwa</string>
+    <string name="privacy_thumbnails">Vijipicha kwenye RAM</string>
+    <string name="audit_remotes">Vipindi vya mtandao</string>
+    <string name="audit_containers">Vyombo vilivyounganishwa</string>
+    <string name="audit_grants">Ruhusa za faili zilizohifadhiwa</string>
+    <string name="privacy_cache">Faili za muda</string>
+    <string name="privacy_private_files">Faili za faragha</string>
+    <string name="privacy_system">Shughuli za kutiliwa shaka za programu nyingine</string>
+    <string name="privacy_system_scope">Android inaonyesha mipangilio, si historia ya programu nyingine. Ishara hizi si ushahidi wa ufuatiliaji.</string>
+    <string name="privacy_accessibility">Huduma za ufikivu zinazotumika</string>
+    <string name="privacy_adb">Utatuzi wa USB</string>
+</resources>

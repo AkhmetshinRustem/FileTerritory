@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">選択したファイルのサイズ：%1$s</string>
+    <string name="privacy_grant_consequence">権限を取り消しますか？Android が再度アクセスを求める場合があります。</string>
+    <string name="privacy_profile_consequence">この接続プロファイルと保存済みの接続情報を削除しますか？</string>
+</resources>

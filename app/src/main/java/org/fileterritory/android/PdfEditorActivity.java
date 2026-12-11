@@ -53,7 +53,6 @@ public final class PdfEditorActivity extends Activity {
         super.onCreate(state);
         Uri source = getIntent().getData();
         if (source == null) { finish(); return; }
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
         palette = Appearance.palette(this);
         var root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -69,6 +68,7 @@ public final class PdfEditorActivity extends Activity {
         var title = label(getString(R.string.pdf_edit), 19, palette.foreground());
         title.setAccessibilityHeading(true);
         toolbar.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+        toolbar.addView(icon("info", R.string.properties, this::showProperties));
         save = icon("save", R.string.pdf_save_copy, this::chooseOutput);
         toolbar.addView(save);
         root.addView(toolbar);
@@ -135,6 +135,21 @@ public final class PdfEditorActivity extends Activity {
         root.requestApplyInsets();
         if (state != null && restore(state)) refresh();
         else load(List.of(source), true);
+    }
+
+    private void showProperties() {
+        if (order.isEmpty()) return;
+        int index = Math.max(0, Math.min(selected, order.size() - 1));
+        var current = order.get(index);
+        int count = order.size();
+        int position = index + 1;
+        String title = current.source() < 0 ? getString(R.string.pdf_blank_page) : names.get(current.source());
+        Uri uri = current.source() < 0 ? null : sources.get(current.source());
+        ItemProperties.showFile(this, uri, title, info -> {
+            info.add(R.string.property_page_count, java.text.NumberFormat.getIntegerInstance().format(count));
+            info.add(R.string.property_current_page, getString(R.string.pdf_page, position, count));
+            if (current.source() >= 0) info.add(R.string.property_source, sourceLabel(current));
+        });
     }
 
     private LinearLayout row() {
@@ -324,7 +339,7 @@ public final class PdfEditorActivity extends Activity {
     }
 
     private void delete() {
-        new AlertDialog.Builder(this).setMessage(getString(R.string.pdf_delete_prompt, selected + 1))
+        new CaptureProtection.DialogBuilder(this).setMessage(getString(R.string.pdf_delete_prompt, selected + 1))
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.pdf_delete_page, (dialog, which) -> {
                     order.remove(selected);
                     selected = Math.min(selected, order.size() - 1);
@@ -339,7 +354,7 @@ public final class PdfEditorActivity extends Activity {
         position.setSingleLine(true);
         position.setSelectAllOnFocus(true);
         position.setText(Integer.toString(selected + 1));
-        var dialog = new AlertDialog.Builder(this).setTitle(R.string.pdf_move_page)
+        var dialog = new CaptureProtection.DialogBuilder(this).setTitle(R.string.pdf_move_page)
                 .setMessage(getString(R.string.pdf_page_range, order.size())).setView(position)
                 .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.ok, null).show();
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(view -> {
@@ -434,7 +449,7 @@ public final class PdfEditorActivity extends Activity {
                 if (outcome == R.string.pdf_edit_saved) changed = false;
                 controls();
                 if (outcome == R.string.pdf_edit_saved) {
-                    new AlertDialog.Builder(this).setMessage(outcome).setNegativeButton(R.string.close, null)
+                    new CaptureProtection.DialogBuilder(this).setMessage(outcome).setNegativeButton(R.string.close, null)
                             .setPositiveButton(R.string.pdf_open_saved, (dialog, which) -> startActivity(
                                     new Intent(this, PdfViewerActivity.class).setData(target)
                                             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION).putExtra("name", name(target, null)))).show();
@@ -444,13 +459,13 @@ public final class PdfEditorActivity extends Activity {
     }
 
     private void message(int text) {
-        new AlertDialog.Builder(this).setMessage(text).setPositiveButton(R.string.ok, null).show();
+        new CaptureProtection.DialogBuilder(this).setMessage(text).setPositiveButton(R.string.ok, null).show();
     }
 
     private void closeEditor() {
         if (busy) return;
         if (!changed) finish();
-        else new AlertDialog.Builder(this).setMessage(R.string.pdf_discard_edits).setNegativeButton(R.string.cancel, null)
+        else new CaptureProtection.DialogBuilder(this).setMessage(R.string.pdf_discard_edits).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.close, (dialog, which) -> finish()).show();
     }
 

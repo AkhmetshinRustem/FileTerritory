@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Экран сурәтләрен тыю</string>
+    <string name="disk_duplicates">Кабатланган файллар</string>
+    <string name="disk_compare">Сканнарны чагыштыру</string>
+</resources>

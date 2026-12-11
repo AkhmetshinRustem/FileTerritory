@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">尺寸</string>
+    <string name="property_duration">时长</string>
+    <string name="property_title">标题</string>
+    <string name="property_artist">艺术家</string>
+    <string name="property_album">专辑</string>
+    <string name="property_author">作者</string>
+    <string name="property_preview_length">预览字数</string>
+    <string name="property_page_count">页数</string>
+    <string name="property_current_page">当前页</string>
+</resources>

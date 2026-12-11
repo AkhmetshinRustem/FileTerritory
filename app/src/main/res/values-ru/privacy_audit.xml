@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Ревизор приватности</string>
+    <string name="privacy_audit_scope">Снимок данных приложения. Размеры логические. Содержимое оперативной памяти не сканируется.</string>
+    <string name="privacy_memory">Занято в куче Java</string>
+    <string name="audit_clipboard">Элементов в списке копирования</string>
+    <string name="audit_listing">Записей в текущем списке папки</string>
+    <string name="audit_tabs">Открытые вкладки</string>
+    <string name="privacy_thumbnails">Миниатюры в ОЗУ</string>
+    <string name="audit_remotes">Сетевые подключения</string>
+    <string name="audit_containers">Смонтированные контейнеры</string>
+    <string name="audit_grants">Сохранённый доступ к файлам</string>
+    <string name="privacy_cache">Временные файлы на диске</string>
+    <string name="privacy_private_files">Закрытые файлы приложения</string>
+    <string name="privacy_system">Подозрительные действия других приложений</string>
+    <string name="privacy_system_scope">Android показывает доступные настройки, но скрывает историю действий других приложений. Включённая служба сама по себе не означает слежку.</string>
+    <string name="privacy_accessibility">Включённые службы специальных возможностей</string>
+    <string name="privacy_adb">Отладка по USB</string>
+</resources>

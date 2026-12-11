@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">Privacycontrole</string>
+    <string name="privacy_audit_scope">Momentopname van appgegevens. Geheugeninhoud wordt niet doorzocht.</string>
+    <string name="privacy_memory">Gebruikte Java-heap</string>
+    <string name="audit_clipboard">Kopieerlijst</string>
+    <string name="audit_listing">Huidige maplijst</string>
+    <string name="audit_tabs">Open tabbladen</string>
+    <string name="privacy_thumbnails">Miniaturen in RAM</string>
+    <string name="audit_remotes">Netwerksessies</string>
+    <string name="audit_containers">Gekoppelde containers</string>
+    <string name="audit_grants">Opgeslagen bestandsrechten</string>
+    <string name="privacy_cache">Tijdelijke bestanden</string>
+    <string name="privacy_private_files">Privébestanden</string>
+    <string name="privacy_system">Verdachte activiteit van andere apps</string>
+    <string name="privacy_system_scope">Android toont instellingen, geen geschiedenis van andere apps. Deze signalen bewijzen geen toezicht.</string>
+    <string name="privacy_accessibility">Actieve toegankelijkheidsservices</string>
+    <string name="privacy_adb">USB-foutopsporing</string>
+</resources>

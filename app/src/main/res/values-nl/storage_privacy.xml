@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Schermafbeeldingen blokkeren</string>
+    <string name="disk_duplicates">Dubbele bestanden</string>
+    <string name="disk_compare">Scans vergelijken</string>
+</resources>

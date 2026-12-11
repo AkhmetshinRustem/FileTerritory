@@ -1,0 +1,4 @@
+<resources>
+    <string name="connection_profiles">Tallennetut yhteydet</string>
+    <string name="connection_save">Tallenna yhteys</string>
+</resources>

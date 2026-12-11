@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">Sistem</string>
+    <string name="privacy_session">Geçerli oturum</string>
+    <string name="privacy_enabled">Açık</string>
+    <string name="privacy_disabled">Kapalı</string>
+    <string name="privacy_app_settings">Android uygulama ayarları</string>
+</resources>

@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Selected file size: %1$s</string>
+    <string name="privacy_grant_consequence">Revoke this permission? Android may ask you to grant access again.</string>
+    <string name="privacy_profile_consequence">Delete this connection profile? Its saved connection details will be removed.</string>
+</resources>

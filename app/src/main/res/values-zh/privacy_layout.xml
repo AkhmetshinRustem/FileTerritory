@@ -1,0 +1,7 @@
+<resources>
+    <string name="privacy_system_tab">系统</string>
+    <string name="privacy_session">当前会话</string>
+    <string name="privacy_enabled">已开启</string>
+    <string name="privacy_disabled">已关闭</string>
+    <string name="privacy_app_settings">Android 应用设置</string>
+</resources>

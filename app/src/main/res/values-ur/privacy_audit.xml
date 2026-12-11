@@ -1,0 +1,18 @@
+<resources>
+    <string name="privacy_audit">رازداری کا جائزہ</string>
+    <string name="privacy_audit_scope">ایپ کے ڈیٹا کی حالت۔ میموری کے مواد کی جانچ نہیں ہوتی۔</string>
+    <string name="privacy_memory">استعمال شدہ Java ہیپ</string>
+    <string name="audit_clipboard">نقل کی فہرست</string>
+    <string name="audit_listing">موجودہ فولڈر کی فہرست</string>
+    <string name="audit_tabs">کھلے ٹیب</string>
+    <string name="privacy_thumbnails">RAM میں تھمب نیل</string>
+    <string name="audit_remotes">نیٹ ورک سیشن</string>
+    <string name="audit_containers">منسلک کنٹینر</string>
+    <string name="audit_grants">محفوظ فائل اجازتیں</string>
+    <string name="privacy_cache">عارضی فائلیں</string>
+    <string name="privacy_private_files">نجی فائلیں</string>
+    <string name="privacy_system">دوسری ایپس کی مشتبہ سرگرمی</string>
+    <string name="privacy_system_scope">Android ترتیبات دکھاتا ہے، دوسری ایپس کی تاریخ نہیں۔ یہ اشارے نگرانی کا ثبوت نہیں۔</string>
+    <string name="privacy_accessibility">فعال قابل رسائی خدمات</string>
+    <string name="privacy_adb">USB ڈیبگنگ</string>
+</resources>

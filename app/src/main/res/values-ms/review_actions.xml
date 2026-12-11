@@ -1,0 +1,5 @@
+<resources>
+    <string name="disk_copy_size">Saiz fail terpilih: %1$s</string>
+    <string name="privacy_grant_consequence">Tarik balik kebenaran? Android mungkin meminta akses sekali lagi.</string>
+    <string name="privacy_profile_consequence">Padam profil dan butiran sambungan yang disimpan?</string>
+</resources>

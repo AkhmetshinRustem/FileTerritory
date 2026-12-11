@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">الأبعاد</string>
+    <string name="property_duration">المدة</string>
+    <string name="property_title">العنوان</string>
+    <string name="property_artist">الفنان</string>
+    <string name="property_album">الألبوم</string>
+    <string name="property_author">المؤلف</string>
+    <string name="property_preview_length">عدد أحرف المعاينة</string>
+    <string name="property_page_count">عدد الصفحات</string>
+    <string name="property_current_page">الصفحة الحالية</string>
+</resources>

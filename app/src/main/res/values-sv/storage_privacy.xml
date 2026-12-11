@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Blockera skärmbilder</string>
+    <string name="disk_duplicates">Dubbletter</string>
+    <string name="disk_compare">Jämför skanningar</string>
+</resources>

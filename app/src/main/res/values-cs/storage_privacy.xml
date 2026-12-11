@@ -1,0 +1,5 @@
+<resources>
+    <string name="settings_block_screenshots">Blokovat snímky obrazovky</string>
+    <string name="disk_duplicates">Duplicitní soubory</string>
+    <string name="disk_compare">Porovnat skenování</string>
+</resources>

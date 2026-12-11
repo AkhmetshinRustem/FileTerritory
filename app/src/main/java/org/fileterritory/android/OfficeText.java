@@ -28,11 +28,23 @@ final class OfficeText {
     private static final String DRAWING = "http://schemas.openxmlformats.org/drawingml/2006/main";
     private static final String WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static final String ODF = "urn:oasis:names:tc:opendocument:xmlns:";
+    private static final String DUBLIN_CORE = "http://purl.org/dc/elements/1.1/";
+    private static final int METADATA_LIMIT = 64 * 1024;
     private static final java.util.regex.Pattern XML_ENCODING = java.util.regex.Pattern.compile(
             "^\\s*<\\?xml\\s+[^?]*?\\bencoding\\s*=\\s*(['\"])([A-Za-z0-9_.-]{1,40})\\1",
             java.util.regex.Pattern.CASE_INSENSITIVE);
 
-    static String read(InputStream source, String extension) throws IOException {
+    record Preview(String text, String title, String author) {}
+
+    static Preview preview(InputStream source, String extension) throws IOException {
+        String[] metadata = new String[2];
+        String text = read(source, extension, metadata);
+        return new Preview(text, metadata[0], metadata[1]);
+    }
+
+    static String read(InputStream source, String extension) throws IOException { return read(source, extension, null); }
+
+    private static String read(InputStream source, String extension, String[] metadata) throws IOException {
         byte[] bytes = source.readNBytes(INPUT_LIMIT + 1);
         if (bytes.length > INPUT_LIMIT) throw new IOException("Document limit");
         try {
@@ -42,7 +54,7 @@ final class OfficeText {
                 case "xls" -> workbook(bytes);
                 case "rtf" -> RtfText.read(bytes, TEXT_LIMIT);
                 case "fb2" -> paragraphs(bytes, "fb2");
-                case "docx", "pptx", "xlsx", "odt", "ods", "odp" -> packageText(bytes, extension);
+                case "docx", "pptx", "xlsx", "odt", "ods", "odp" -> packageText(bytes, extension, metadata);
                 default -> throw new IOException("Unsupported document");
             };
             if (result.length() > TEXT_LIMIT) throw new IOException("Document text limit");
@@ -114,7 +126,7 @@ final class OfficeText {
         }
     }
 
-    private static String packageText(byte[] source, String type) throws IOException, XmlPullParserException {
+    private static String packageText(byte[] source, String type, String[] metadata) throws IOException, XmlPullParserException {
         Map<String, byte[]> parts = new HashMap<>();
         int bytes = 0, count = 0;
         try (var zip = new ZipInputStream(new ByteArrayInputStream(source))) {
@@ -134,6 +146,14 @@ final class OfficeText {
                     byte[] data = zip.readNBytes(free + 1);
                     bytes += data.length;
                     if (bytes > INPUT_LIMIT || parts.putIfAbsent(name, data) != null) throw new IOException("Invalid document parts");
+                } else if (metadata != null && name.equals(type.startsWith("od") ? "meta.xml" : "docProps/core.xml")) {
+                    byte[] data = zip.readNBytes(Math.min(free, METADATA_LIMIT) + 1);
+                    try {
+                        bytes += data.length;
+                        if (data.length <= METADATA_LIMIT) readMetadata(data, metadata);
+                        else if (bytes <= INPUT_LIMIT) bytes += (int) zip.skip((long) INPUT_LIMIT - bytes + 1);
+                        if (bytes > INPUT_LIMIT) throw new IOException("Document expansion limit");
+                    } finally { java.util.Arrays.fill(data, (byte) 0); }
                 } else {
                     bytes += (int) zip.skip((long) free + 1);
                     if (bytes > INPUT_LIMIT) throw new IOException("Document expansion limit");
@@ -148,6 +168,23 @@ final class OfficeText {
             append(result, "\n\n");
         }
         return result.toString();
+    }
+
+    private static void readMetadata(byte[] data, String[] metadata) {
+        try {
+            var xml = parser(data);
+            for (int event = xml.getEventType(); event != XmlPullParser.END_DOCUMENT; event = xml.next()) {
+                if (event != XmlPullParser.START_TAG || !DUBLIN_CORE.equals(xml.getNamespace())) continue;
+                int index = switch (xml.getName()) {
+                    case "title" -> 0;
+                    case "creator" -> 1;
+                    default -> -1;
+                };
+                if (index < 0 || metadata[index] != null) continue;
+                String value = xml.nextText().strip();
+                if (!value.isEmpty() && value.length() <= 2048) metadata[index] = value;
+            }
+        } catch (IOException | XmlPullParserException | RuntimeException ignored) { /* Optional metadata. */ }
     }
 
     private static XmlPullParser parser(byte[] data) throws XmlPullParserException {

@@ -199,6 +199,10 @@ final class DiskAnalysis {
     }
 
     static List<Node> largest(Node folder, int limit, Runnable check) {
+        return largest(folder, limit, item -> true, check);
+    }
+
+    static List<Node> largest(Node folder, int limit, java.util.function.Predicate<Node> accepts, Runnable check) {
         var best = new PriorityQueue<Node>(limit, BY_SIZE.reversed());
         var pending = new ArrayDeque<Node>();
         pending.push(folder);
@@ -207,13 +211,92 @@ final class DiskAnalysis {
             for (Node child : pending.pop().children) {
                 if (child.directory) {
                     if (child.files > 0) pending.push(child);
-                } else if (best.size() < limit || BY_SIZE.compare(child, best.element()) < 0) {
+                } else if (accepts.test(child) && (best.size() < limit || BY_SIZE.compare(child, best.element()) < 0)) {
                     if (best.size() == limit) best.remove();
                     best.add(child);
                 }
             }
         }
         return best.stream().sorted(BY_SIZE).toList();
+    }
+
+    interface FileHash { String read(Node file, Runnable check) throws IOException; }
+    interface FileDelete { void delete(Node file) throws IOException; }
+
+    static int deleteCopies(Node keep, List<Node> copies, FileHash hash, FileDelete delete, Runnable check) {
+        int removed = 0;
+        try {
+            var expected = hash.read(keep, check);
+            for (var file : copies) {
+                check.run();
+                if (file == keep || file.directory || file.bytes != keep.bytes) continue;
+                try {
+                    if (expected.equals(hash.read(file, check)) && expected.equals(hash.read(keep, check))) {
+                        delete.delete(file);
+                        removed++;
+                    }
+                } catch (IOException | SecurityException unavailable) { /* Keep files that could not be verified. */ }
+            }
+        } catch (IOException | SecurityException | java.util.concurrent.CancellationException stopped) {
+            // The caller can report the number of completed deletions.
+        }
+        return removed;
+    }
+    record Duplicates(List<List<Node>> groups, boolean partial) {}
+
+    static List<Node> files(Node folder, Runnable check) {
+        var result = new ArrayList<Node>();
+        var pending = new ArrayDeque<Node>();
+        pending.push(folder);
+        while (!pending.isEmpty()) {
+            check.run();
+            for (Node child : pending.pop().children) {
+                if (child.directory) pending.push(child);
+                else result.add(child);
+            }
+        }
+        return result;
+    }
+
+    static Duplicates duplicates(Node folder, long budget, FileHash hash, Runnable check) {
+        var sizes = new java.util.TreeMap<Long, List<Node>>();
+        for (var file : files(folder, check)) {
+            if (file.bytes > 0) sizes.computeIfAbsent(file.bytes, ignored -> new ArrayList<>()).add(file);
+        }
+        var groups = new ArrayList<List<Node>>();
+        boolean partial = false;
+        for (var size : sizes.entrySet()) {
+            if (size.getValue().size() < 2) continue;
+            var byHash = new java.util.LinkedHashMap<String, List<Node>>();
+            for (Node file : size.getValue()) {
+                check.run();
+                if (file.bytes > budget) { partial = true; break; }
+                budget -= file.bytes;
+                try { byHash.computeIfAbsent(hash.read(file, check), ignored -> new ArrayList<>()).add(file); }
+                catch (IOException | SecurityException unavailable) { partial = true; }
+            }
+            for (var group : byHash.values()) if (group.size() > 1) groups.add(group);
+        }
+        groups.sort(Comparator.comparingLong((List<Node> group) -> group.get(0).bytes).reversed());
+        return new Duplicates(groups, partial);
+    }
+
+    static String digest(java.io.InputStream input, long expected, Runnable check) throws IOException {
+        if (input == null) throw new IOException("File unavailable");
+        try (input) {
+            var sha = java.security.MessageDigest.getInstance("SHA-256");
+            var bytes = new byte[64 * 1024];
+            long remaining = expected;
+            while (remaining > 0) {
+                check.run();
+                int count = input.read(bytes, 0, (int) Math.min(bytes.length, remaining));
+                if (count < 1) throw new IOException("File size changed");
+                sha.update(bytes, 0, count);
+                remaining -= count;
+            }
+            if (input.read() != -1) throw new IOException("File size changed");
+            return java.util.HexFormat.of().formatHex(sha.digest());
+        } catch (java.security.NoSuchAlgorithmException missing) { throw new IOException(missing); }
     }
 
     private static long sum(long first, long second) {

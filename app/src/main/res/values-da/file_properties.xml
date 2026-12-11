@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Dimensioner</string>
+    <string name="property_duration">Varighed</string>
+    <string name="property_title">Titel</string>
+    <string name="property_artist">Kunstner</string>
+    <string name="property_album">Album</string>
+    <string name="property_author">Forfatter</string>
+    <string name="property_preview_length">Tegn i forhåndsvisningen</string>
+    <string name="property_page_count">Antal sider</string>
+    <string name="property_current_page">Aktuel side</string>
+</resources>

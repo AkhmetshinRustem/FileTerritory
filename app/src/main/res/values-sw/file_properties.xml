@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Vipimo</string>
+    <string name="property_duration">Muda</string>
+    <string name="property_title">Kichwa</string>
+    <string name="property_artist">Msanii</string>
+    <string name="property_album">Albamu</string>
+    <string name="property_author">Mwandishi</string>
+    <string name="property_preview_length">Herufi katika onyesho la awali</string>
+    <string name="property_page_count">Idadi ya kurasa</string>
+    <string name="property_current_page">Ukurasa wa sasa</string>
+</resources>

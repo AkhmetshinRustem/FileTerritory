@@ -1,0 +1,11 @@
+<resources>
+    <string name="property_dimensions">Үлчәмнәр</string>
+    <string name="property_duration">Дәвамлылык</string>
+    <string name="property_title">Исем</string>
+    <string name="property_artist">Башкаручы</string>
+    <string name="property_album">Альбом</string>
+    <string name="property_author">Автор</string>
+    <string name="property_preview_length">Алдан караудагы тамгалар</string>
+    <string name="property_page_count">Битләр саны</string>
+    <string name="property_current_page">Агымдагы бит</string>
+</resources>
