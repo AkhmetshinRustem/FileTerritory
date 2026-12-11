@@ -26,6 +26,8 @@ The privacy audit can refresh application data and Android signals without closi
 
 ## Features
 
+- Choose from 50 new themes (40 dark and 10 light) under Settings → Appearance → Theme background. The themes have distinct gradients, card shadows and soft glow. Accent colors and visual effects can be adjusted separately.
+
 - Browse internal storage, SD cards, USB drives, and network folders in tabs. Connect via SMB 3, FTP/FTPS, or SFTP, or open an SSH terminal with password or key authentication.
 - Find files by name or search inside text, source code, PDFs with a text layer, and supported office documents. Explore disk usage as a treemap or a folder tree, including open network folders and mounted containers.
 - Work with ZIP, TAR, 7z, and RAR archives. Open supported VeraCrypt and TrueCrypt volumes read-only by default. Local FAT32 volumes support creating empty files and folders, importing files up to 4 MiB, renaming, deleting files or empty folders, and saving text edits with a change in file size. Local exFAT volumes with one FAT support the same file and folder actions, including importing to fragmented space and expanding nested folders. Text resizing reuses existing clusters. Writable containers can duplicate files up to 4 MiB. View text and PDFs inside mounted volumes and save edited copies outside them.
@@ -36,7 +38,7 @@ The privacy audit can refresh application data and Android signals without closi
 
 **Android 14 or later.** The APK includes ARM and x86 builds, in both 32-bit and 64-bit variants.
 
-1. Download `FileTerritory-0.44.14.apk` from [GitHub Releases](../../releases/tag/v0.44.14).
+1. Download `FileTerritory-0.45.0.apk` from [GitHub Releases](../../releases/tag/v0.45.0).
 2. Open the APK on your Android device. If Android asks, allow your browser or file manager to install apps from this source, then complete the installation.
 3. If you already have FileTerritory installed, updates require an APK signed with the same certificate.
 
@@ -48,4 +50,4 @@ On Windows run `.\gradlew.bat :app:assembleDebug :app:lintDebug`. On macOS or Li
 
 ## License
 
-FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.44.14).
+FileTerritory is licensed under [GNU GPL v3 only](LICENSE). See [third-party licenses and source references](THIRD_PARTY.md). The corresponding third-party source archives for the APK are available in [the same release](../../releases/tag/v0.45.0).

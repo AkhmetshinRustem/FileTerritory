@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Theme names are proper names shared across locales. -->
+    <string name="theme_aurora_glass" translatable="false">Aurora Glass</string>
+    <string name="theme_abyssal_blue" translatable="false">Abyssal Blue</string>
+    <string name="theme_blue_hour" translatable="false">Blue Hour</string>
+    <string name="theme_lagoon_signal" translatable="false">Lagoon Signal</string>
+    <string name="theme_glacier_night" translatable="false">Glacier Night</string>
+    <string name="theme_petrol_silk" translatable="false">Petrol Silk</string>
+    <string name="theme_kelp_forest" translatable="false">Kelp Forest</string>
+    <string name="theme_jade_eclipse" translatable="false">Jade Eclipse</string>
+    <string name="theme_pine_nebula" translatable="false">Pine Nebula</string>
+    <string name="theme_fern_flint" translatable="false">Fern &amp; Flint</string>
+    <string name="theme_gilded_onyx" translatable="false">Gilded Onyx</string>
+    <string name="theme_amber_circuit" translatable="false">Amber Circuit</string>
+    <string name="theme_copper_dusk" translatable="false">Copper Dusk</string>
+    <string name="theme_terracotta_night" translatable="false">Terracotta Night</string>
+    <string name="theme_saffron_smoke" translatable="false">Saffron Smoke</string>
+    <string name="theme_solar_flare" translatable="false">Solar Flare</string>
+    <string name="theme_ember_forge" translatable="false">Ember Forge</string>
+    <string name="theme_garnet_glass" translatable="false">Garnet Glass</string>
+    <string name="theme_black_cherry" translatable="false">Black Cherry</string>
+    <string name="theme_rose_quartz_noir" translatable="false">Rose Quartz Noir</string>
+    <string name="theme_magenta_pulse" translatable="false">Magenta Pulse</string>
+    <string name="theme_mulberry_ink" translatable="false">Mulberry Ink</string>
+    <string name="theme_amethyst_vault" translatable="false">Amethyst Vault</string>
+    <string name="theme_iris_velvet" translatable="false">Iris Velvet</string>
+    <string name="theme_lilac_haze" translatable="false">Lilac Haze</string>
+    <string name="theme_violet_current" translatable="false">Violet Current</string>
+    <string name="theme_ultraviolet" translatable="false">Ultraviolet</string>
+    <string name="theme_indigo_pearl" translatable="false">Indigo Pearl</string>
+    <string name="theme_cobalt_studio" translatable="false">Cobalt Studio</string>
+    <string name="theme_carbon_ice" translatable="false">Carbon Ice</string>
+    <string name="theme_titanium" translatable="false">Titanium</string>
+    <string name="theme_moonstone" translatable="false">Moonstone</string>
+    <string name="theme_obsidian_mint" translatable="false">Obsidian Mint</string>
+    <string name="theme_night_orchid" translatable="false">Night Orchid</string>
+    <string name="theme_plasma_reef" translatable="false">Plasma Reef</string>
+    <string name="theme_desert_afterglow" translatable="false">Desert Afterglow</string>
+    <string name="theme_cocoa_brass" translatable="false">Cocoa Brass</string>
+    <string name="theme_olive_foundry" translatable="false">Olive Foundry</string>
+    <string name="theme_wine_velvet" translatable="false">Wine Velvet</string>
+    <string name="theme_rainy_harbor" translatable="false">Rainy Harbor</string>
+    <string name="theme_porcelain" translatable="false">Porcelain</string>
+    <string name="theme_alpine_fog" translatable="false">Alpine Fog</string>
+    <string name="theme_sea_salt" translatable="false">Sea Salt</string>
+    <string name="theme_sage_linen" translatable="false">Sage Linen</string>
+    <string name="theme_apricot_silk" translatable="false">Apricot Silk</string>
+    <string name="theme_honey_paper" translatable="false">Honey Paper</string>
+    <string name="theme_petal_milk" translatable="false">Petal Milk</string>
+    <string name="theme_lavender_porcelain" translatable="false">Lavender Porcelain</string>
+    <string name="theme_cloud_violet" translatable="false">Cloud Violet</string>
+    <string name="theme_silver_birch" translatable="false">Silver Birch</string>
+</resources>

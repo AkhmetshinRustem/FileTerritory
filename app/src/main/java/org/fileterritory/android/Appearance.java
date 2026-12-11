@@ -4,11 +4,38 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.LayerDrawable;
+import android.view.View;
 
 final class Appearance {
-    record Palette(boolean light, int background, int foreground, int muted, int accent, int panel, int tile) {}
+    record Palette(boolean light, int background, int foreground, int muted, int accent, int panel, int tile,
+                   int atmosphere, Finish finish) {}
 
-    static final int[] FAMILIES = {
+    enum Finish {
+        CLASSIC(GradientDrawable.Orientation.TR_BL, .88f, .08f, 315, 8, 3),
+        GLASS(GradientDrawable.Orientation.TL_BR, .16f, .05f, 340, 14, 3),
+        DEEP(GradientDrawable.Orientation.TOP_BOTTOM, .52f, .02f, 290, 10, 5),
+        VELVET(GradientDrawable.Orientation.BL_TR, .14f, .68f, 405, 16, 4),
+        GLOW(GradientDrawable.Orientation.TR_BL, .88f, .12f, 365, 14, 4);
+
+        final GradientDrawable.Orientation direction;
+        final float glowX;
+        final float glowY;
+        final int glowRadius;
+        final int cornerRadius;
+        final int elevation;
+
+        Finish(GradientDrawable.Orientation direction, float glowX, float glowY, int glowRadius,
+               int cornerRadius, int elevation) {
+            this.direction = direction;
+            this.glowX = glowX;
+            this.glowY = glowY;
+            this.glowRadius = glowRadius;
+            this.cornerRadius = cornerRadius;
+            this.elevation = elevation;
+        }
+    }
+
+    private static final int[] FAMILIES = {
             R.string.palette_graphite, R.string.palette_ink, R.string.palette_slate,
             R.string.palette_forest, R.string.palette_plum, R.string.palette_ember,
             R.string.palette_ocean, R.string.palette_moss, R.string.palette_midnight, R.string.palette_paper
@@ -45,12 +72,33 @@ final class Appearance {
     }
 
     static int family(SharedPreferences settings) {
-        return Math.max(0, Math.min(SURFACES.length - 1,
+        return Math.max(0, Math.min(themeCount() - 1,
                 settings.getInt("palette_family", settings.contains("light") ? (settings.getBoolean("light", false) ? 9 : 0) : 6)));
     }
 
+    static int themeCount() {
+        return FAMILIES.length + ThemePresets.count();
+    }
+
+    static int themeName(int index) {
+        return hasPreset(index) ? ThemePresets.get(index - FAMILIES.length).name() : FAMILIES[index];
+    }
+
+    static boolean hasPreset(int index) {
+        return index >= FAMILIES.length;
+    }
+
     static int accentChoice(SharedPreferences settings) {
-        return Math.max(-1, Math.min(ACCENTS.length - 1, settings.getInt("accent", !settings.contains("palette_family") && !settings.contains("light") ? 8 : -1)));
+        return accentChoice(settings, family(settings));
+    }
+
+    static int accentChoice(SharedPreferences settings, int family) {
+        int fallback = !hasPreset(family) && !settings.contains("palette_family") && !settings.contains("light") ? 8 : -1;
+        return Math.max(-1, Math.min(ACCENTS.length - 1, settings.getInt(accentKey(family), fallback)));
+    }
+
+    static String accentKey(int family) {
+        return hasPreset(family) ? "preset_accent_" + family : "accent";
     }
 
     static Palette palette(Context context) {
@@ -63,38 +111,67 @@ final class Appearance {
     }
 
     static Palette palette(int family, int accent) {
-        family = Math.max(0, Math.min(family, SURFACES.length - 1));
+        family = Math.max(0, Math.min(family, themeCount() - 1));
+        if (hasPreset(family)) {
+            var preset = ThemePresets.get(family - FAMILIES.length);
+            boolean light = preset.light();
+            int foreground = light ? 0xff1b2330 : 0xfff3f5fc;
+            int muted = light ? 0xff465063 : 0xffbfc9da;
+            int panel = blend(preset.background(), light ? 0xffffffff : 0xffc5cce8, light ? 74 : 6);
+            int tile = blend(panel, preset.tint(), light ? 16 : 18);
+            int highlight = accent < 0 ? preset.accent()
+                    : (light ? LIGHT_ACCENTS : DARK_ACCENTS)[Math.min(accent, ACCENTS.length - 1)];
+            return new Palette(light, preset.background(), foreground, muted, highlight, panel, tile,
+                    preset.tint(), preset.finish());
+        }
         Surface base = SURFACES[family];
         accent = accent < 0 ? base.accent() : Math.min(accent, ACCENTS.length - 1);
         boolean light = family == SURFACES.length - 1;
         int highlight = (light ? LIGHT_ACCENTS : DARK_ACCENTS)[accent];
-        return new Palette(light, base.background(), base.foreground(), base.muted(), highlight, base.panel(), base.tile());
+        return new Palette(light, base.background(), base.foreground(), base.muted(), highlight,
+                base.panel(), base.tile(), highlight, Finish.CLASSIC);
     }
 
     static GradientDrawable card(Context context, Palette palette, boolean effects) {
+        Finish finish = palette.finish();
+        int tint = blend(palette.panel(), palette.atmosphere(),
+                finish == Finish.CLASSIC ? (palette.light() ? 5 : 6) : (palette.light() ? 16 : 14));
         GradientDrawable card = effects
-                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{blend(palette.panel(), palette.accent(), palette.light() ? 5 : 6), palette.panel()})
+                ? new GradientDrawable(finish == Finish.CLASSIC ? GradientDrawable.Orientation.TL_BR : finish.direction,
+                        new int[]{tint, palette.panel()})
                 : new GradientDrawable();
         if (!effects) card.setColor(palette.panel());
-        card.setCornerRadius(UiControls.dp(context, 8));
+        card.setCornerRadius(UiControls.dp(context, finish.cornerRadius));
         card.setStroke(UiControls.dp(context, 1), blend(palette.panel(), palette.accent(), palette.light() ? 14 : 21));
         return card;
     }
 
-    static void backdrop(android.view.View view, Palette palette, boolean effects) {
+    static void cardShadow(View view, Palette palette, boolean effects) {
+        view.setElevation(effects ? UiControls.dp(view.getContext(), palette.finish().elevation) : 0);
+        view.setOutlineAmbientShadowColor(0xff000000);
+        view.setOutlineSpotShadowColor(palette.finish() == Finish.GLOW
+                ? palette.atmosphere() : (palette.light() ? 0xff342b1d : 0xff000000));
+    }
+
+    static void backdrop(View view, Palette palette, boolean effects) {
         if (!effects) {
             view.setBackgroundColor(palette.background());
             return;
         }
-        int tinted = blend(palette.background(), palette.accent(), palette.light() ? 6 : 9);
-        GradientDrawable base = new GradientDrawable(GradientDrawable.Orientation.TR_BL,
+        Finish finish = palette.finish();
+        boolean classic = finish == Finish.CLASSIC;
+        int tinted = blend(palette.background(), palette.atmosphere(),
+                classic ? (palette.light() ? 6 : 9) : (palette.light() ? 24 : 22));
+        GradientDrawable base = new GradientDrawable(finish.direction,
                 new int[]{tinted, palette.background(), palette.background()});
+        int opacity = classic ? (palette.light() ? 16 : 34)
+                : (finish == Finish.GLOW ? (palette.light() ? 36 : 45) : 22);
+        int glowColor = classic || finish == Finish.GLOW ? palette.accent() : palette.atmosphere();
         GradientDrawable glow = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{(palette.accent() & 0xffffff) | (palette.light() ? 0x10000000 : 0x22000000), 0});
+                new int[]{(glowColor & 0xffffff) | (opacity << 24), classic ? 0 : glowColor & 0xffffff});
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setGradientCenter(.88f, .08f);
-        glow.setGradientRadius(UiControls.dp(view.getContext(), 315));
+        glow.setGradientCenter(finish.glowX, finish.glowY);
+        glow.setGradientRadius(UiControls.dp(view.getContext(), finish.glowRadius));
         view.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow}));
     }
 

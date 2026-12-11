@@ -2547,7 +2547,7 @@ public final class MainActivity extends Activity {
 
     private void appearanceSettings(LinearLayout rows) {
         int family = Appearance.family(prefs), color = Appearance.accentChoice(prefs);
-        addSettingChoice(rows, R.string.theme_family, getString(Appearance.FAMILIES[family]), () -> chooseAppearance(true));
+        addSettingChoice(rows, R.string.theme_family, getString(Appearance.themeName(family)), () -> chooseAppearance(true));
         addSettingChoice(rows, R.string.theme_accent, getString(color < 0
                 ? R.string.theme_accent_recommended : Appearance.ACCENTS[color]), () -> chooseAppearance(false));
         int[] scales = {90, 100, 115, 130};
@@ -2567,13 +2567,19 @@ public final class MainActivity extends Activity {
     private void chooseAppearance(boolean chooseFamily) {
         int family = Appearance.family(prefs), accentChoice = Appearance.accentChoice(prefs);
         var labels = new ArrayList<String>();
-        if (!chooseFamily) labels.add(getString(R.string.theme_accent_recommended));
-        for (int label : chooseFamily ? Appearance.FAMILIES : Appearance.ACCENTS) labels.add(getString(label));
+        if (chooseFamily) {
+            for (int index = 0; index < Appearance.themeCount(); index++) {
+                labels.add(getString(Appearance.themeName(index)));
+            }
+        } else {
+            labels.add(getString(R.string.theme_accent_recommended));
+            for (int label : Appearance.ACCENTS) labels.add(getString(label));
+        }
         var choices = new ArrayAdapter<String>(this, android.R.layout.select_dialog_singlechoice, labels) {
             @Override public View getView(int position, View reusable, ViewGroup parent) {
                 CheckedTextView row = (CheckedTextView) super.getView(position, reusable, parent);
                 Appearance.Palette sample = Appearance.palette(chooseFamily ? position : family,
-                        chooseFamily ? accentChoice : position - 1);
+                        chooseFamily ? Appearance.accentChoice(prefs, position) : position - 1);
                 var swatch = new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
                         new int[]{sample.background(), sample.panel(), sample.tile(), sample.accent()});
@@ -2588,8 +2594,16 @@ public final class MainActivity extends Activity {
         };
         new CaptureProtection.DialogBuilder(this).setTitle(chooseFamily ? R.string.theme_family : R.string.theme_accent)
                 .setSingleChoiceItems(choices, chooseFamily ? family : accentChoice + 1, (dialog, position) -> {
-                    prefs.edit().putInt(chooseFamily ? "palette_family" : "accent",
-                            chooseFamily ? position : position - 1).apply();
+                    var edit = prefs.edit();
+                    if (chooseFamily) {
+                        if (Appearance.hasPreset(position) && !Appearance.hasPreset(family) && !prefs.contains("accent")) {
+                            edit.putInt("accent", accentChoice);
+                        }
+                        edit.putInt("palette_family", position);
+                    } else {
+                        edit.putInt(Appearance.accentKey(family), position - 1);
+                    }
+                    edit.apply();
                     dialog.dismiss();
                     draw();
                 }).setNegativeButton(R.string.cancel, null).show();
@@ -2723,9 +2737,7 @@ public final class MainActivity extends Activity {
         boolean effects = Appearance.effects(this);
         card.setBackground(Appearance.card(this, palette, effects));
         card.setClipToOutline(true);
-        card.setElevation(effects ? dp(3) : 0);
-        card.setOutlineAmbientShadowColor(Color.BLACK);
-        card.setOutlineSpotShadowColor(palette.light() ? 0xff342b1d : Color.BLACK);
+        Appearance.cardShadow(card, palette, effects);
     }
 
     private void addSettingsRow(LinearLayout rows, View row) {

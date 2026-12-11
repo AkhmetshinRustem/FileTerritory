@@ -11,8 +11,8 @@ android {
         applicationId 'org.fileterritory.android'
         minSdk 34
         targetSdk 35
-        versionCode 69
-        versionName '0.44.14'
+        versionCode 70
+        versionName '0.45.0'
     }
 
     def localDebugKey = providers.environmentVariable('FILETERRITORY_DEBUG_KEY').orNull
