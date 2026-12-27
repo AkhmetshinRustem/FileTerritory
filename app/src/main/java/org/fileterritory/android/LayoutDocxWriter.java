@@ -14,7 +14,7 @@ import java.util.zip.ZipOutputStream;
 final class LayoutDocxWriter implements AutoCloseable {
     private static final String REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     private static final String WORD = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-    private final Path document;
+    private final java.io.ByteArrayOutputStream document = new java.io.ByteArrayOutputStream();
     private final ZipOutputStream zip;
     private final BufferedWriter xml;
     private int media;
@@ -26,16 +26,18 @@ final class LayoutDocxWriter implements AutoCloseable {
     interface Image { void write(OutputStream output) throws IOException; }
     record Picture(OcrPageLayout.Box box, Image image) {}
 
-    LayoutDocxWriter(Path cache, OutputStream output) throws IOException {
-        document = Files.createTempFile(cache, "ocr-layout-", ".xml");
+    LayoutDocxWriter(OutputStream output) {
         zip = new ZipOutputStream(output, StandardCharsets.UTF_8);
-        try {
-            xml = Files.newBufferedWriter(document, StandardCharsets.UTF_8);
-        } catch (IOException failure) {
-            try { zip.close(); } catch (IOException close) { failure.addSuppressed(close); }
-            Files.deleteIfExists(document);
-            throw failure;
-        }
+        xml = new BufferedWriter(new java.io.OutputStreamWriter(new OutputStream() {
+            @Override public void write(int value) throws IOException {
+                if (document.size() >= 16 * 1024 * 1024) throw new IOException("OCR layout limit");
+                document.write(value);
+            }
+            @Override public void write(byte[] data, int offset, int count) throws IOException {
+                if (count > 16 * 1024 * 1024 - document.size()) throw new IOException("OCR layout limit");
+                document.write(data, offset, count);
+            }
+        }, StandardCharsets.UTF_8));
     }
 
     void start() throws IOException {
@@ -189,7 +191,7 @@ final class LayoutDocxWriter implements AutoCloseable {
         part("word/_rels/document.xml.rels", relationships.append("</Relationships>").toString());
         part("word/settings.xml", "<w:settings xmlns:w=\"" + WORD + "\"><w:doNotAutoCompressPictures/></w:settings>");
         zip.putNextEntry(new ZipEntry("word/document.xml"));
-        Files.copy(document, zip);
+        document.writeTo(zip);
         zip.closeEntry();
         zip.finish();
     }
@@ -208,7 +210,7 @@ final class LayoutDocxWriter implements AutoCloseable {
         try (var documentXml = xml; var archive = zip) {
             // Each resource closes independently if a conversion stops partway.
         } finally {
-            Files.deleteIfExists(document);
+            document.reset();
         }
     }
 }

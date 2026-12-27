@@ -57,6 +57,8 @@ final class FtpsClient implements AutoCloseable {
             track(plain, false);
             plain.connect(new InetSocketAddress(host, port), TIMEOUT);
             plain.setSoTimeout(TIMEOUT);
+            plain.setKeepAlive(true);
+            plain.setTcpNoDelay(true);
             setControl(mode == Mode.IMPLICIT_TLS ? protect(plain, port, false) : plain);
             expect(reply().code(), 220);
             if (mode == Mode.EXPLICIT_TLS) {

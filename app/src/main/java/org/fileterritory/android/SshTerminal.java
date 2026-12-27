@@ -184,7 +184,7 @@ final class SshTerminal implements AutoCloseable {
                 if (closed) return;
                 output = stream;
                 main.post(() -> { if (!closed) status.setText(R.string.remote_connected); });
-                byte[] buffer = new byte[4096];
+                byte[] buffer = new byte[16384];
                 int count;
                 while (!closed && (count = input.read(buffer)) != -1) {
                     if (count == 0) continue;
@@ -211,7 +211,8 @@ final class SshTerminal implements AutoCloseable {
 
     private void drain() {
         if (!closed) {
-            for (int i = 0; i < 12; i++) {
+            long deadline = System.nanoTime() + 4_000_000L;
+            for (int i = 0; i < 32 && System.nanoTime() < deadline; i++) {
                 byte[] bytes = received.poll();
                 if (bytes == null) break;
                 emulator.append(bytes, bytes.length);
@@ -219,7 +220,7 @@ final class SshTerminal implements AutoCloseable {
             screen.invalidate();
         }
         scheduled.set(false);
-        if (!closed && !received.isEmpty()) scheduleDrain();
+        if (!closed && !received.isEmpty() && scheduled.compareAndSet(false, true)) screen.postOnAnimation(this::drain);
     }
 
     private void updateColors() {
@@ -275,6 +276,11 @@ final class SshTerminal implements AutoCloseable {
         private final TerminalRenderer renderer;
         private int topRow;
         private float downY;
+        private int history;
+        private final PanMomentum momentum = new PanMomentum(this, (x, y) -> {
+            topRow = -history - Math.round((float) y / cellHeight);
+            invalidate();
+        });
         private boolean dragged;
 
         Screen(Context context) {
@@ -311,13 +317,15 @@ final class SshTerminal implements AutoCloseable {
         }
 
         @Override protected void onDraw(Canvas canvas) {
-            canvas.drawColor(TerminalAppearance.color(activity, true));
+            canvas.drawColor(emulator.mColors.mCurrentColors[TextStyle.COLOR_INDEX_BACKGROUND]);
             topRow = Math.max(-emulator.getScreen().getActiveTranscriptRows(), Math.min(0, topRow));
             renderer.render(emulator, canvas, topRow, -1, -1, -1, -1);
         }
 
         @Override public boolean onTouchEvent(MotionEvent event) {
+            momentum.track(event, 0, -(history + topRow) * (float) cellHeight, 0, history * (float) cellHeight);
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                history = emulator.getScreen().getActiveTranscriptRows();
                 downY = event.getY();
                 dragged = false;
                 return true;
@@ -368,6 +376,7 @@ final class SshTerminal implements AutoCloseable {
                         if (letter >= '@' && letter <= '_') value = String.valueOf((char) (letter & 31));
                     }
                     sendText(value);
+                    momentum.stop();
                     topRow = 0;
                     invalidate();
                     return true;
@@ -399,6 +408,7 @@ final class SshTerminal implements AutoCloseable {
             if (value == 0) return super.onKeyDown(code, event);
             if ((modes & KeyHandler.KEYMOD_CTRL) != 0 && value >= 32 && value < 127) value = Character.toUpperCase(value) & 31;
             sendText(new String(Character.toChars(value)));
+            momentum.stop();
             topRow = 0;
             invalidate();
             return true;

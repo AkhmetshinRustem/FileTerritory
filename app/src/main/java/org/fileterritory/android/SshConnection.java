@@ -60,6 +60,7 @@ final class SshConnection {
             }
             session.connect(RemoteStorage.TIMEOUT_MILLIS);
             session.setServerAliveInterval(RemoteStorage.TIMEOUT_MILLIS);
+            session.setServerAliveCountMax(3);
             return session;
         } catch (JSchException | RuntimeException failure) {
             if (session != null) session.disconnect();

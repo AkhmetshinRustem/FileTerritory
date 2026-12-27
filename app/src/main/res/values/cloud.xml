@@ -1,0 +1,5 @@
+<resources>
+    <string name="cloud_region" translatable="false">AWS Region</string>
+    <string name="cloud_access" translatable="false">AWS_ACCESS_KEY_ID</string>
+    <string name="cloud_secret" translatable="false">AWS_SECRET_ACCESS_KEY</string>
+</resources>

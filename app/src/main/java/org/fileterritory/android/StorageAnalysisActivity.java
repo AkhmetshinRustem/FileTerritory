@@ -392,18 +392,25 @@ public final class StorageAnalysisActivity extends Activity {
     }
 
     private void showDuplicates(DiskAnalysis.Duplicates found) {
+        showDuplicates(found, 0);
+    }
+
+    private void showDuplicates(DiskAnalysis.Duplicates found, int offset) {
         var groups = found.groups();
         var builder = new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_duplicates).setNegativeButton(R.string.close, null);
         if (groups.isEmpty()) {
             builder.setMessage(found.partial() ? R.string.search_partial : R.string.no_matches).show();
             return;
         }
-        String[] labels = groups.stream().limit(100).map(group -> group.get(0).name + "\n"
+        String[] labels = groups.stream().skip(offset).limit(100).map(group -> group.get(0).name + "\n"
                 + size(group.get(0).bytes) + " × " + numbers.format(group.size())).toArray(String[]::new);
-        if (found.partial() || groups.size() > labels.length) builder.setTitle(getString(R.string.disk_duplicates)
+        if (offset > 0) builder.setNeutralButton(R.string.pdf_previous, (d, i) -> showDuplicates(found, offset - 100));
+        if (offset + labels.length < groups.size()) builder.setPositiveButton(R.string.pdf_next,
+                (d, i) -> showDuplicates(found, offset + 100));
+        if (found.partial()) builder.setTitle(getString(R.string.disk_duplicates)
                 + " · " + getString(R.string.search_partial));
         UiControls.menu(builder, labels, (dialog, which) -> {
-            var group = groups.get(which);
+            var group = groups.get(offset + which);
             var paths = group.stream().map(DiskAnalysis.Node::relativePath).toArray(String[]::new);
             var members = UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.disk_duplicates), paths,
                     (items, index) -> details(group.get(index))).setNegativeButton(R.string.close, null);

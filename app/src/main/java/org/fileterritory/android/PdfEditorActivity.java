@@ -413,28 +413,22 @@ public final class PdfEditorActivity extends Activity {
             int status = R.string.pdf_edit_saved;
             try {
                 PDFBoxResourceLoader.init(getApplicationContext());
-                if (originals.stream().anyMatch(ContainerDocumentProvider::isContainer)) {
-                    try (var output = RemoteDocumentsProvider.openOutput(getContentResolver(), target, "wt")) {
-                        if (output == null) throw new IOException("No PDF destination");
+                try (var scratch = new PrivateScratch(this)) {
+                    try (var output = scratch.output()) {
                         PdfPageEdits.saveInMemory(output, originals.size(), edits,
-                                index -> getContentResolver().openInputStream(originals.get(index)), () -> stopped);
+                                index -> RemoteDocumentsProvider.openTransferInput(getContentResolver(), originals.get(index), null),
+                                () -> stopped);
                     }
-                } else {
-                    var cache = getCacheDir();
-                    var temporary = Files.createTempFile(cache.toPath(), "pdf-edit-", ".pdf");
-                    try {
-                        PdfPageEdits.save(cache, temporary.toFile(), originals.size(), edits,
-                                index -> getContentResolver().openInputStream(originals.get(index)), () -> stopped);
-                        if (stopped) throw new IOException("PDF save stopped");
-                        try (var descriptor = android.os.ParcelFileDescriptor.open(temporary.toFile(), android.os.ParcelFileDescriptor.MODE_READ_ONLY);
-                             var check = new PdfRenderer(descriptor)) {
-                            if (check.getPageCount() != edits.size()) throw new IOException("Invalid PDF output");
-                        }
-                        try (var output = RemoteDocumentsProvider.openOutput(getContentResolver(), target, "wt")) {
-                            if (output == null) throw new IOException("No PDF destination");
-                            Files.copy(temporary, output);
-                        }
-                    } finally { Files.deleteIfExists(temporary); }
+                    if (stopped) throw new IOException("PDF save stopped");
+                    try (var descriptor = scratch.descriptor(this, false);
+                         var check = new PdfRenderer(descriptor)) {
+                        if (check.getPageCount() != edits.size()) throw new IOException("Invalid PDF output");
+                    }
+                    try (var input = scratch.input();
+                         var output = RemoteDocumentsProvider.openOutput(getContentResolver(), target, "wt")) {
+                        if (output == null) throw new IOException("No PDF destination");
+                        input.transferTo(output);
+                    }
                 }
             } catch (IOException | RuntimeException | LinkageError failure) {
                 status = R.string.pdf_edit_error;

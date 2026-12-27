@@ -12,6 +12,15 @@ final class ZoomImageView extends ImageView {
     private final TwoFingerGesture gesture = new TwoFingerGesture();
     private float zoom = 1, left, top, width, height;
     private float touchX, touchY;
+    private final PanMomentum momentum = new PanMomentum(this, (x, y) -> {
+        left = x;
+        top = y;
+        redraw();
+    });
+
+    void trackPan(MotionEvent event) {
+        momentum.track(event, left, top, width - getWidth(), height - getHeight());
+    }
 
     ZoomImageView(Context context) {
         super(context);
@@ -23,11 +32,13 @@ final class ZoomImageView extends ImageView {
     float imageWidth() { return width; }
 
     void reset() {
+        momentum.stop();
         zoom = 1;
         redraw();
     }
 
     void zoomBy(float factor) {
+        momentum.stop();
         float x = getWidth() / 2f, y = getHeight() / 2f;
         move(factor, x, y, x, y);
     }
@@ -66,6 +77,7 @@ final class ZoomImageView extends ImageView {
     }
 
     @Override public boolean onTouchEvent(MotionEvent event) {
+        trackPan(event);
         if (gesture.handle(event, this::move)) return true;
         float x = event.getX(), y = event.getY();
         if (event.getActionMasked() == MotionEvent.ACTION_MOVE) move(1, touchX, touchY, x, y);

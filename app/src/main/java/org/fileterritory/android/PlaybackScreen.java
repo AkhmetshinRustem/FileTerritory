@@ -413,6 +413,16 @@ final class PlaybackScreen implements AutoCloseable {
                 playing = false;
                 pause();
             });
+            player.setOnInfoListener((source, what, extra) -> {
+                if (closed || source != player) return false;
+                if (what == MediaPlayer.MEDIA_INFO_BUFFERING_START) {
+                    status.setText(R.string.loading);
+                    status.setVisibility(View.VISIBLE);
+                } else if (what == MediaPlayer.MEDIA_INFO_BUFFERING_END) {
+                    status.setVisibility(View.GONE);
+                }
+                return false;
+            });
             player.setOnErrorListener((failed, what, extra) -> { fail(); return true; });
             input.configure(player);
             player.prepareAsync();

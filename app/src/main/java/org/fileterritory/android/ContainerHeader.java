@@ -126,7 +126,7 @@ final class ContainerHeader {
 
     /** Owns the channel after a successful FAT inspection. */
     static final class Session {
-        static final int MAX_IMPORT_BYTES = 4 * 1024 * 1024;
+        static final int MAX_IMPORT_BYTES = 6 * 1024 * 1024;
         private final Source file;
         private final long start;
         private final long size;

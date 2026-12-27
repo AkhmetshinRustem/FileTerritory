@@ -11,8 +11,8 @@ android {
         applicationId 'org.fileterritory.android'
         minSdk 34
         targetSdk 35
-        versionCode 70
-        versionName '0.45.0'
+        versionCode 72
+        versionName '0.47.0'
     }
 
     def localDebugKey = providers.environmentVariable('FILETERRITORY_DEBUG_KEY').orNull
@@ -45,6 +45,9 @@ android {
     }
 
     packaging {
+        dex {
+            useLegacyPackaging = true
+        }
         jniLibs {
             useLegacyPackaging = true
             keepDebugSymbols += ['**/libarchive-jni.so', '**/libav*.so', '**/libffmpegkit*.so', '**/libsw*.so', '**/libc++_shared.so',

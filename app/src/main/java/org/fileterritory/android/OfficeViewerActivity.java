@@ -58,6 +58,8 @@ public final class OfficeViewerActivity extends Activity {
         var body = new TextView(this);
         body.setTextColor(palette.foreground());
         body.setTextSize(16);
+        body.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE);
+        body.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
         body.setLineSpacing(UiControls.dp(this, 4), 1);
         body.setText(R.string.loading);
         body.setAccessibilityLiveRegion(android.view.View.ACCESSIBILITY_LIVE_REGION_POLITE);
@@ -75,7 +77,7 @@ public final class OfficeViewerActivity extends Activity {
         worker.execute(() -> {
             OfficeText.Preview extracted = null;
             int characters = 0;
-            try (var input = getContentResolver().openInputStream(source)) {
+            try (var input = RemoteDocumentsProvider.openTransferInput(getContentResolver(), source, null)) {
                 if (input == null) throw new IOException("Missing document");
                 extracted = OfficeText.preview(input, FileTypes.extension(name));
                 characters = extracted.text().codePointCount(0, extracted.text().length());

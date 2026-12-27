@@ -108,7 +108,12 @@ public final class TextEditorActivity extends Activity {
         editor.setImeOptions(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         editor.setEnabled(false);
         setEditorMode(detected);
-        root.addView(editor, new LinearLayout.LayoutParams(-1, 0, 1));
+        editor.setBreakStrategy(android.graphics.text.LineBreaker.BREAK_STRATEGY_SIMPLE);
+        editor.setHyphenationFrequency(android.text.Layout.HYPHENATION_FREQUENCY_NONE);
+        var scroll = new android.widget.ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.addView(editor, new android.widget.FrameLayout.LayoutParams(-1, -2));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1));
         editor.addTextChangedListener(new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence text, int start, int count, int after) {}
             @Override public void onTextChanged(CharSequence text, int start, int before, int count) {}
@@ -123,28 +128,26 @@ public final class TextEditorActivity extends Activity {
         if (state != null && state.getString("mode") != null) {
             override = CodeSyntax.Mode.valueOf(state.getString("mode"));
         }
-        if (!container && state != null && state.getString("draft") != null && state.getByteArray("hash") != null) {
+        if (getLastNonConfigurationInstance() instanceof Draft draft && uri.equals(draft.uri())) {
+            encoding = draft.encoding();
+            originalHash = draft.hash();
+            showText(draft.text());
             dirty = true;
-            encoding = TextEncoding.valueOf(state.getString("encoding", TextEncoding.UTF8.name()));
-            originalHash = state.getByteArray("hash");
-            showText(state.getString("draft"));
-            int length = editor.length();
-            int start = Math.max(0, Math.min(state.getInt("selectionStart"), length));
-            int end = Math.max(0, Math.min(state.getInt("selectionEnd"), length));
-            editor.setSelection(start, end);
+            save.setEnabled(true);
+            editor.setSelection(Math.max(0, draft.start()), Math.max(0, draft.end()));
         } else load(null);
+    }
+
+    private record Draft(Uri uri, String text, TextEncoding encoding, byte[] hash, int start, int end) {}
+
+    @Override public Object onRetainNonConfigurationInstance() {
+        return loaded && dirty ? new Draft(uri, editor.getText().toString(), encoding, originalHash,
+                editor.getSelectionStart(), editor.getSelectionEnd()) : null;
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         if (override != null) state.putString("mode", override.name());
-        if (!container && loaded && dirty) {
-            state.putString("draft", editor.getText().toString());
-            state.putByteArray("hash", originalHash);
-            state.putString("encoding", encoding.name());
-            state.putInt("selectionStart", editor.getSelectionStart());
-            state.putInt("selectionEnd", editor.getSelectionEnd());
-        }
     }
 
     private void chooseSyntax() {
@@ -194,7 +197,7 @@ public final class TextEditorActivity extends Activity {
         revision++;
         editor.removeCallbacks(queueSyntax);
         if (pendingHighlight != null) pendingHighlight.cancel(true);
-        editor.postDelayed(queueSyntax, 120);
+        editor.postDelayed(queueSyntax, editor.length() > 32768 ? 450 : 160);
     }
 
     private void highlight() {
@@ -242,7 +245,7 @@ public final class TextEditorActivity extends Activity {
     }
 
     private byte[] read() throws IOException {
-        try (var input = getContentResolver().openInputStream(uri)) {
+        try (var input = RemoteDocumentsProvider.openTransferInput(getContentResolver(), uri, null)) {
             if (input == null) throw new IOException("Missing document");
             byte[] bytes = input.readNBytes(LIMIT + 1);
             if (bytes.length > LIMIT) {
@@ -304,7 +307,7 @@ public final class TextEditorActivity extends Activity {
         }
         var dialog = new CaptureProtection.DialogBuilder(this).setMessage(R.string.save_warning).setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.save, (notice, which) -> write(null));
-        if (container) dialog.setNeutralButton(R.string.container_export, (notice, which) -> saveCopy());
+        dialog.setNeutralButton(R.string.container_export, (notice, which) -> saveCopy());
         dialog.show();
     }
 
@@ -318,7 +321,42 @@ public final class TextEditorActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, android.content.Intent data) {
         super.onActivityResult(request, result, data);
         if (request == SAVE_COPY && result == RESULT_OK && data != null && data.getData() != null
-                && container && loaded && dirty && !busy) write(data.getData());
+                && loaded && dirty && !busy) write(data.getData());
+    }
+
+    private void writeDocument(Uri target, byte[] bytes) throws IOException {
+        if (RemoteDocumentsProvider.isRemote(target)) {
+            RemoteDocumentsProvider.write(target, new java.io.ByteArrayInputStream(bytes),
+                    () -> Thread.currentThread().isInterrupted(), ignored -> {});
+            return;
+        }
+        try (var output = getContentResolver().openOutputStream(target, "wt")) {
+            if (output == null) throw new IOException("Missing document");
+            output.write(bytes);
+        }
+    }
+
+    private void saveOriginal(byte[] bytes, byte[] previous) throws IOException {
+        try {
+            writeDocument(uri, bytes);
+            byte[] saved = read();
+            try {
+                if (!Arrays.equals(saved, bytes)) throw new IOException("Incomplete save");
+            } finally { Arrays.fill(saved, (byte) 0); }
+        } catch (IOException failure) {
+            if (!RemoteDocumentsProvider.isRemote(uri)) {
+                try {
+                    byte[] current = read();
+                    try {
+                        if (current.length < bytes.length && Arrays.equals(current, 0, current.length,
+                                bytes, 0, current.length) && !Arrays.equals(current, previous)) {
+                            writeDocument(uri, previous);
+                        }
+                    } finally { Arrays.fill(current, (byte) 0); }
+                } catch (IOException recovery) { failure.addSuppressed(recovery); }
+            }
+            throw failure;
+        }
     }
 
     private void write(Uri copy) {
@@ -351,24 +389,22 @@ public final class TextEditorActivity extends Activity {
                         message = R.string.saved_text;
                     } else message = R.string.text_changed;
                 } else {
-                    boolean unchanged = true;
                     if (copy == null) {
                         byte[] previous = read();
-                        try { unchanged = Arrays.equals(originalHash, hash(previous)); }
-                        finally { Arrays.fill(previous, (byte) 0); }
-                    }
-                    if (unchanged) {
-                        Uri target = copy == null ? uri : copy;
-                        if (RemoteDocumentsProvider.isRemote(target)) {
-                            RemoteDocumentsProvider.write(target, new java.io.ByteArrayInputStream(bytes),
-                                    () -> Thread.currentThread().isInterrupted(), ignored -> {});
-                        } else try (var output = getContentResolver().openOutputStream(target, "wt")) {
-                            if (output == null) throw new IOException("Missing document");
-                            output.write(bytes);
-                        }
+                        try {
+                            if (!Arrays.equals(originalHash, hash(previous))) {
+                                message = R.string.text_changed;
+                            } else {
+                                saveOriginal(bytes, previous);
+                                updated = hash(bytes);
+                                message = R.string.saved_text;
+                            }
+                        } finally { Arrays.fill(previous, (byte) 0); }
+                    } else {
+                        writeDocument(copy, bytes);
                         updated = hash(bytes);
-                        message = R.string.saved_text;
-                    } else message = R.string.text_changed;
+                        message = R.string.container_export_done;
+                    }
                 }
             } catch (Exception failure) {
                 // Preserve the editor contents so the user can recover them.
@@ -380,7 +416,7 @@ public final class TextEditorActivity extends Activity {
                 busy = false;
                 editor.setEnabled(true);
                 if (digest != null) {
-                    originalHash = digest;
+                    if (copy == null) originalHash = digest;
                     dirty = false;
                     Toast.makeText(this, result, Toast.LENGTH_SHORT).show();
                 } else new CaptureProtection.DialogBuilder(this).setMessage(result).setPositiveButton(R.string.ok, null).show();

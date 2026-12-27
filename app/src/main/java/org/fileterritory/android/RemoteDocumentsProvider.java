@@ -52,7 +52,9 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
         try {
             activity.startActivity(new android.content.Intent(activity, MainActivity.class)
                     .addFlags(android.content.Intent.FLAG_ACTIVITY_CLEAR_TOP | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP)
-                    .putExtra(MainActivity.OPEN_FOLDER, root));
+                    .putExtra(MainActivity.OPEN_FOLDER, storage instanceof SftpStorage sftp && !sftp.home().isEmpty()
+                            ? DocumentsContract.buildDocumentUriUsingTree(root, DocumentsContract.getTreeDocumentId(root) + ":" + sftp.home())
+                            : root));
             activity.finish();
         } catch (RuntimeException failure) {
             release(root);
@@ -61,6 +63,26 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
     }
 
     static boolean isRemote(Uri uri) { return uri != null && AUTHORITY.equals(uri.getAuthority()); }
+    static MainActivity.Tab folderTab(Uri uri, String label) {
+        if (isRemote(uri)) {
+            try {
+                var item = location(DocumentsContract.getDocumentId(uri));
+                var root = DocumentsContract.buildDocumentUriUsingTree(uri, item.root());
+                var tab = new MainActivity.Tab(root, item.mount().label());
+                String path = "";
+                if (!item.path().isEmpty()) for (String part : item.path().split("/")) {
+                    path = path.isEmpty() ? part : path + "/" + part;
+                    tab.path.add(DocumentsContract.buildDocumentUriUsingTree(uri, id(item, path)));
+                    tab.names.add(part);
+                }
+                return tab;
+            } catch (FileNotFoundException ignored) {
+                // The session may have closed while the activity was being recreated.
+            }
+        }
+        return new MainActivity.Tab(uri, label);
+    }
+
     static int mountedCount() { return mounted.size(); }
 
     static byte[] thumbnailBytes(Uri uri, int limit) throws IOException {
@@ -114,7 +136,7 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
                 .add(DocumentsContract.Root.COLUMN_DOCUMENT_ID, id)
                 .add(DocumentsContract.Root.COLUMN_TITLE, mount.label())
                 .add(DocumentsContract.Root.COLUMN_ICON, R.drawable.ic_ui_network)
-                .add(DocumentsContract.Root.COLUMN_FLAGS, DocumentsContract.Root.FLAG_SUPPORTS_CREATE));
+                .add(DocumentsContract.Root.COLUMN_FLAGS, mount.storage() instanceof CloudStorage ? 0 : DocumentsContract.Root.FLAG_SUPPORTS_CREATE));
         return result;
     }
 
@@ -157,6 +179,7 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
     private void include(MatrixCursor result, Location location, String path, RemoteStorage.Entry entry) {
         int flags = entry.directory() ? Document.FLAG_DIR_SUPPORTS_CREATE : Document.FLAG_SUPPORTS_WRITE;
         if (!path.isEmpty()) flags |= Document.FLAG_SUPPORTS_RENAME | Document.FLAG_SUPPORTS_DELETE | Document.FLAG_SUPPORTS_MOVE;
+        if (location.mount().storage() instanceof CloudStorage) flags = 0;
         result.newRow().add(Document.COLUMN_DOCUMENT_ID, id(location, path)).add(Document.COLUMN_DISPLAY_NAME, entry.name())
                 .add(Document.COLUMN_MIME_TYPE, entry.directory() ? Document.MIME_TYPE_DIR : FileTypes.mime(entry.name(), null))
                 .add(Document.COLUMN_SIZE, entry.directory() || entry.size() < 0 ? null : entry.size())
@@ -257,7 +280,7 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
         if (isRemote(uri) && (destination == null || !sameMount(uri, destination))) {
             var item = location(DocumentsContract.getDocumentId(uri));
             var storage = item.mount().storage();
-            if (storage instanceof SmbStorage || storage instanceof SftpStorage) return storage.open(item.path());
+            if (storage instanceof SmbStorage || storage instanceof SftpStorage || storage instanceof CloudStorage) return storage.open(item.path());
         }
         return resolver.openInputStream(uri);
     }
@@ -308,75 +331,63 @@ public final class RemoteDocumentsProvider extends DocumentsProvider {
     @Override public ParcelFileDescriptor openDocument(String id, String mode, CancellationSignal signal)
             throws FileNotFoundException {
         var item = location(id);
-        Path staged = null;
+        if (!mode.equals("r") && item.mount().storage() instanceof CloudStorage) throw new FileNotFoundException("Read only");
+        PrivateScratch local = null;
         try {
-            if (!mode.equals("r") && !mode.equals("w") && !mode.equals("wt") && !mode.equals("rw") && !mode.equals("rwt")) {
-                throw new IOException("Unsupported open mode");
-            }
-            staged = Files.createTempFile(getContext().getCacheDir().toPath(), "remote-document-", ".tmp");
+            if (!List.of("r", "w", "wt", "rw", "rwt").contains(mode)) throw new IOException("Unsupported mode");
+            local = new PrivateScratch(getContext());
             synchronized (item.mount()) {
                 if (stat(item).directory()) throw new IOException("Not a file");
                 if (mode.equals("r") || mode.equals("rw")) {
-                    try (var output = Files.newOutputStream(staged)) {
+                    try (var output = local.output()) {
                         item.mount().storage().downloadTo(item.path(), output, STAGE_LIMIT);
                     }
                 }
             }
             if (signal != null) signal.throwIfCanceled();
-            if (mode.equals("r")) {
-                var descriptor = ParcelFileDescriptor.open(staged.toFile(), ParcelFileDescriptor.MODE_READ_ONLY);
-                Files.deleteIfExists(staged);
-                return descriptor;
-            }
-            return writable(item, staged);
+            return proxy(item, local, mode);
         } catch (IOException | RuntimeException failure) {
-            if (staged != null) try { Files.deleteIfExists(staged); } catch (IOException ignored) {}
+            if (local != null) try { local.close(); } catch (IOException ignored) {}
             throw unavailable(failure);
         }
     }
 
-    private ParcelFileDescriptor writable(Location item, Path staged) throws IOException {
-        var local = new RandomAccessFile(staged.toFile(), "rw");
-        try {
-            return getContext().getSystemService(StorageManager.class).openProxyFileDescriptor(
-                    ParcelFileDescriptor.MODE_READ_WRITE, new ProxyFileDescriptorCallback() {
-                private boolean dirty = true;
+    private ParcelFileDescriptor proxy(Location item, PrivateScratch local, String mode) throws IOException {
+        boolean readOnly = mode.equals("r");
+        return getContext().getSystemService(StorageManager.class).openProxyFileDescriptor(
+                readOnly ? ParcelFileDescriptor.MODE_READ_ONLY : ParcelFileDescriptor.MODE_READ_WRITE,
+                new ProxyFileDescriptorCallback() {
+                private boolean dirty = !readOnly && !mode.equals("rw");
                 @Override public long onGetSize() throws ErrnoException {
-                    try { return local.length(); } catch (IOException failure) { throw ioError("size", failure); }
+                    try { return local.size(); } catch (IOException failure) { throw ioError("size", failure); }
                 }
                 @Override public int onRead(long offset, int size, byte[] data) throws ErrnoException {
-                    try { local.seek(offset); return Math.max(0, local.read(data, 0, size)); }
+                    try { return local.transfer(offset, data, 0, size, false); }
                     catch (IOException failure) { throw ioError("read", failure); }
                 }
                 @Override public int onWrite(long offset, int size, byte[] data) throws ErrnoException {
                     try {
                         if (offset < 0 || offset > STAGE_LIMIT - size) throw new IOException("Network staging limit");
-                        local.seek(offset);
-                        local.write(data, 0, size);
+                        local.transfer(offset, data, 0, size, true);
                         dirty = true;
                         return size;
                     } catch (IOException failure) { throw ioError("write", failure); }
                 }
                 @Override public void onFsync() throws ErrnoException {
                     if (!dirty) return;
-                    try (var input = Files.newInputStream(staged)) {
+                    try (var input = local.input()) {
                         replace(item, input, () -> false, ignored -> {});
                         dirty = false;
                     } catch (IOException failure) { throw ioError("upload", failure); }
                 }
                 @Override public void onRelease() {
                     try { onFsync(); } catch (ErrnoException failure) {
-                        android.util.Log.w("NetworkFiles", "Could not commit network document", failure);
+                        // The descriptor has already been released. Keep private paths out of logcat.
                     } finally {
                         try { local.close(); } catch (IOException ignored) {}
-                        try { Files.deleteIfExists(staged); } catch (IOException ignored) {}
                     }
                 }
             }, disk);
-        } catch (IOException | RuntimeException failure) {
-            try { local.close(); } catch (IOException cleanup) { failure.addSuppressed(cleanup); }
-            throw failure;
-        }
     }
 
     private static ErrnoException ioError(String operation, IOException failure) {

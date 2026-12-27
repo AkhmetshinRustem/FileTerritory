@@ -54,7 +54,7 @@ final class PdfOcr {
             BooleanSupplier cancelled, IntConsumer completed) throws IOException {
         int count = renderer.getPageCount();
         checkCount(count);
-        try (var docx = new LayoutDocxWriter(context.getCacheDir().toPath(), output);
+        try (var docx = new LayoutDocxWriter(output);
                 var session = new Session(context, settings.language());
                 var pdf = openPictureSource(context, source)) {
             docx.start();
@@ -116,7 +116,7 @@ final class PdfOcr {
             if (result.text().isBlank()) throw new NoText();
             RemoteStorage.checkCancelled(cancelled);
             if (docx) {
-                try (var document = new LayoutDocxWriter(context.getCacheDir().toPath(), output)) {
+                try (var document = new LayoutDocxWriter(output)) {
                     double scale = 842.0 / Math.max(bitmap.getWidth(), bitmap.getHeight());
                     document.start();
                     writePage(document, bitmap, Math.max(1, (int) Math.round(bitmap.getWidth() * scale)),
@@ -157,10 +157,8 @@ final class PdfOcr {
 
     private static PDDocument openPictureSource(Context context, Uri source) {
         PDFBoxResourceLoader.init(context.getApplicationContext());
-        try (var input = context.getContentResolver().openInputStream(source)) {
-            return input == null ? null : PDDocument.load(input, ContainerDocumentProvider.isContainer(source)
-                    ? ContainerDocumentProvider.pdfMemory()
-                    : MemoryUsageSetting.setupTempFileOnly().setTempDir(context.getCacheDir()));
+        try (var input = RemoteDocumentsProvider.openTransferInput(context.getContentResolver(), source, null)) {
+            return input == null ? null : PDDocument.load(input, ContainerDocumentProvider.pdfMemory());
         } catch (IOException | RuntimeException | LinkageError unavailable) {
             return null;
         }

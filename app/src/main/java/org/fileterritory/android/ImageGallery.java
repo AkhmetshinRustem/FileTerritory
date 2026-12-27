@@ -37,7 +37,8 @@ final class ImageGallery implements AutoCloseable {
             new ArrayBlockingQueue<>(1), new ThreadPoolExecutor.DiscardOldestPolicy());
     private final HashMap<Integer, Decoded> neighbors = new HashMap<>();
     private Decoded displayedPhoto;
-    private int index, displayedIndex = -1, generation;
+    private int index, displayedIndex = -1;
+    private volatile int generation;
     private int direction = 1;
     private float touchX, touchY, lastX, lastY, startLeft, startWidth;
     private boolean closed, paused;
@@ -67,6 +68,7 @@ final class ImageGallery implements AutoCloseable {
 
         var scaling = new TwoFingerGesture();
         stage.content.setOnTouchListener((view, event) -> {
+            image.trackPan(event);
             if (scaling.handle(event, image::move)) return true;
             if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 touchX = lastX = event.getX();
@@ -264,6 +266,7 @@ final class ImageGallery implements AutoCloseable {
 
     private void decode(int target, int token, java.util.function.Consumer<Decoded> result) {
         worker.execute(() -> {
+            if (generation != token) return;
             Decoded loaded = null;
             try { loaded = photos.get(target).decode().load(); } catch (Exception ignored) {}
             Decoded decoded = loaded;

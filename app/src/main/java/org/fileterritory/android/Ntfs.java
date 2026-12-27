@@ -14,8 +14,8 @@ import java.util.List;
 /** Read-only NTFS 3.x metadata and unnamed data streams. */
 final class Ntfs {
     private static final long REF_MASK = 0x0000ffffffffffffL;
-    private static final int MAX_INDEX_BLOCKS = 1024;
-    private static final int MAX_ENTRIES = 4096;
+    private static final int MAX_INDEX_BLOCKS = 2048;
+    private static final int MAX_ENTRIES = 16384;
     private static final int DATA = 0x80, INDEX_ROOT = 0x90, INDEX_ALLOCATION = 0xa0, REPARSE = 0xc0;
     private static final int FILE = 0x454c4946, INDX = 0x58444e49;
 

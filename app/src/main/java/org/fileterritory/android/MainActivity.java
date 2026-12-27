@@ -369,7 +369,12 @@ public final class MainActivity extends Activity {
     }
     private Set<String> saved(String key){return new LinkedHashSet<>(prefs.getStringSet(key,Collections.emptySet()));}
     private void save(String key,Set<String> value){prefs.edit().putStringSet(key,value).apply();}
-    private String label(Uri uri){try(Cursor c=getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))return c.getString(0);}catch(Exception ignored){}return uri.getLastPathSegment();}
+    private String label(Uri uri){
+        if (RemoteDocumentsProvider.isRemote(uri)) {
+            var tab = RemoteDocumentsProvider.folderTab(uri, uri.getLastPathSegment());
+            return tab.name();
+        }
+        try(Cursor c=getContentResolver().query(uri,new String[]{DocumentsContract.Document.COLUMN_DISPLAY_NAME},null,null,null)){if(c!=null&&c.moveToFirst()&&!c.isNull(0))return c.getString(0);}catch(Exception ignored){}return uri.getLastPathSegment();}
     private void roots(boolean favorites) {
         LinearLayout page = column(scroll());
         page.setPadding(dp(12), dp(4), dp(12), dp(16));
@@ -513,8 +518,13 @@ public final class MainActivity extends Activity {
 
     private void chooseNetworkProtocol() {
         CharSequence[] labels = {networkOption("SMB / Samba", R.string.network_smb_help),
-                networkOption("SFTP", R.string.network_sftp_help), networkOption("FTP / FTPS", R.string.network_ftp_help)};
+                networkOption("SFTP", R.string.network_sftp_help), networkOption("FTP / FTPS", R.string.network_ftp_help),
+                networkOption("WebDAV", R.string.property_read_only), networkOption("S3", R.string.property_read_only)};
         UiControls.menu(new CaptureProtection.DialogBuilder(this).setTitle(R.string.network_protocol), labels, (dialog, which) -> {
+            if (which >= 3) {
+                startActivity(new Intent(this, RemoteStorageActivity.class).putExtra("cloud", which == 3 ? "WebDAV" : "S3"));
+                return;
+            }
             Intent intent = which == 2 ? new Intent(this, FtpsActivity.class)
                     : new Intent(this, RemoteStorageActivity.class).putExtra(RemoteStorageActivity.SMB, which == 0);
             startActivity(intent);
@@ -838,7 +848,7 @@ public final class MainActivity extends Activity {
         } else networkTerminal.show();
     }
 
-    private void openRoot(Uri u,String name){tabs.add(new Tab(u,name));active=tabs.size()-1;section=0;draw();}
+    private void openRoot(Uri u,String name){tabs.add(RemoteDocumentsProvider.folderTab(u,name));active=tabs.size()-1;section=0;draw();}
     private void browse(){
         Tab t = tabs.get(active);
         selectionTab = t;
@@ -1433,7 +1443,9 @@ public final class MainActivity extends Activity {
         if (copying || visibleEntries.isEmpty()) return;
         selectingFiles = true;
         selection.clear();
-        for (Entry entry : visibleEntries) selection.put(entry.uri, entry);
+        for (Entry entry : visibleEntries) {
+            selection.put(entry.uri, entry);
+        }
         selectionBar();
         refreshGrid.run();
     }
@@ -1620,6 +1632,7 @@ public final class MainActivity extends Activity {
         copying = true;
         selectionBar();
         TransferProgress progress = new TransferProgress(this, mode == TransferMode.MOVE, batch.size());
+        progress.showQueue(batch.stream().map(entry -> entry.name).toList());
         transferProgress = progress;
         io.execute(() -> {
             var outcome = TransferBatch.run(batch, progress::cancelled, (index, entry) -> {

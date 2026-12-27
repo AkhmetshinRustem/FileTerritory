@@ -66,18 +66,16 @@ final class FileConverter {
     private static void media(Context context, Uri source, String extension, Uri destination,
             ConversionFormats.Format format, ConversionFormats.MediaSettings settings, BooleanSupplier cancelled,
             Consumer<Progress> progress) throws IOException {
-        Path cache = Files.createTempDirectory(context.getCacheDir().toPath(), "convert-");
-        Path staged = cache.resolve(extension.matches("[a-z0-9]{1,12}") ? "source." + extension : "source.bin");
-        Path result = cache.resolve("result." + format.extension);
-        try {
-            try (var input = context.getContentResolver().openInputStream(source); var output = Files.newOutputStream(staged)) {
+        try (var staged = new ScratchProvider.Handle(context, extension.matches("[a-z0-9]{1,12}") ? extension : "bin", false);
+             var result = new ScratchProvider.Handle(context, format.extension, true)) {
+            try (var input = context.getContentResolver().openInputStream(source); var output = staged.data.output()) {
                 if (input == null) throw new IOException("No media input");
                 stream(input, output, MEDIA_LIMIT, cancelled);
             }
             var complete = new CountDownLatch(1);
             RemoteStorage.checkCancelled(cancelled);
             progress.accept(new Progress(R.string.convert_action, 0, 0, 0));
-            var session = FFmpegKit.executeWithArgumentsAsync(ConversionFormats.mediaArguments(format, staged.toString(), result.toString(), settings),
+            var session = FFmpegKit.executeWithArgumentsAsync(ConversionFormats.mediaArguments(format, staged.parameter(context), result.parameter(context), settings),
                     ignored -> complete.countDown(), null, stat -> progress.accept(
                             new Progress(R.string.convert_action, 0, 0, (long) stat.getTime())));
             try {
@@ -90,19 +88,16 @@ final class FileConverter {
                 throw new IOException("Conversion interrupted", stopped);
             }
             RemoteStorage.checkCancelled(cancelled);
-            if (!ReturnCode.isSuccess(session.getReturnCode()) || !Files.isRegularFile(result)
-                    || Files.size(result) == 0 || Files.size(result) >= MEDIA_LIMIT - 16L * 1024 * 1024) {
+            if (!ReturnCode.isSuccess(session.getReturnCode()) || result.data.size() == 0
+                    || result.data.size() >= MEDIA_LIMIT - 16L * 1024 * 1024) {
                 throw new IOException("Media could not be converted");
             }
             progress.accept(new Progress(R.string.conversion_writing, 0, 0, 0));
-            try (var input = Files.newInputStream(result); var output = RemoteDocumentsProvider.openOutput(context.getContentResolver(), destination, "wt")) {
+            try (var input = result.data.input(); var output = RemoteDocumentsProvider.openOutput(context.getContentResolver(), destination, "wt")) {
                 if (output == null) throw new IOException("No media output");
                 stream(input, output, MEDIA_LIMIT, cancelled);
             }
-        } finally {
-            Files.deleteIfExists(result);
-            Files.deleteIfExists(staged);
-            Files.deleteIfExists(cache);
+
         }
     }
 
@@ -120,18 +115,16 @@ final class FileConverter {
             case "exr" -> "exr_pipe";
             default -> throw new IOException("Unsupported scan format");
         };
-        Path cache = Files.createTempDirectory(context.getCacheDir().toPath(), "ocr-scan-");
-        Path staged = cache.resolve("scan");
-        Path result = cache.resolve("frame.png");
-        try {
-            try (var input = context.getContentResolver().openInputStream(source); var output = Files.newOutputStream(staged)) {
+        try (var staged = new ScratchProvider.Handle(context, "bin", false);
+             var result = new ScratchProvider.Handle(context, "png", true)) {
+            try (var input = context.getContentResolver().openInputStream(source); var output = staged.data.output()) {
                 if (input == null) throw new IOException("Scan unavailable");
                 stream(input, output, 128L * 1024 * 1024, cancelled);
             }
             var complete = new CountDownLatch(1);
-            String[] arguments = {"-nostdin", "-v", "error", "-protocol_whitelist", "file,pipe",
-                    "-max_pixels", "40000000", "-f", demuxer, "-i", staged.toString(), "-frames:v", "1",
-                    "-vf", "scale=w='min(4096,iw)':h='min(4096,ih)':force_original_aspect_ratio=decrease", result.toString()};
+            String[] arguments = {"-nostdin", "-y", "-v", "error", "-protocol_whitelist", "saf,pipe",
+                    "-max_pixels", "40000000", "-f", demuxer, "-i", staged.parameter(context), "-frames:v", "1",
+                    "-vf", "scale=w='min(4096,iw)':h='min(4096,ih)':force_original_aspect_ratio=decrease", result.parameter(context)};
             var command = new ArrayList<>(java.util.Arrays.asList(arguments));
             if (demuxer.isEmpty()) {
                 int format = command.indexOf("-f");
@@ -148,13 +141,13 @@ final class FileConverter {
             }
             RemoteStorage.checkCancelled(cancelled);
             if (!ReturnCode.isSuccess(session.getReturnCode())) throw new IOException("Scan decoding failed");
-            Bitmap bitmap = android.graphics.BitmapFactory.decodeFile(result.toString());
+            Bitmap bitmap;
+            try (var decoded = result.data.input()) {
+                bitmap = android.graphics.BitmapFactory.decodeStream(decoded);
+            }
             if (bitmap == null) throw new IOException("Scan decoding failed");
             return bitmap;
-        } finally {
-            Files.deleteIfExists(result);
-            Files.deleteIfExists(staged);
-            Files.deleteIfExists(cache);
+
         }
     }
 

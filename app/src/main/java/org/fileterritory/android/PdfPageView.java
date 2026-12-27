@@ -19,6 +19,11 @@ final class PdfPageView extends ImageView {
     private int rotation;
     private Bitmap bitmap;
     private boolean multiTouch;
+    private final PanMomentum momentum = new PanMomentum(this, (x, y) -> {
+        left = x;
+        top = y;
+        redraw();
+    });
 
     PdfPageView(Context context, IntConsumer turnPage) {
         super(context);
@@ -30,6 +35,7 @@ final class PdfPageView extends ImageView {
             @Override public boolean onSingleTapConfirmed(MotionEvent event) {
                 int direction = PageGestures.tapDirection(event.getX(), getWidth());
                 if (direction == 0) return performClick();
+                momentum.stop();
                 turnPage.accept(direction);
                 return true;
             }
@@ -49,6 +55,7 @@ final class PdfPageView extends ImageView {
     }
 
     void show(Bitmap replacement) {
+        momentum.stop();
         bitmap = replacement;
         rotation = 0;
         zoom = 1;
@@ -57,9 +64,10 @@ final class PdfPageView extends ImageView {
     }
 
     void zoomBy(float amount) { zoomTo(zoom * amount, getWidth() / 2f, getHeight() / 2f); }
-    void rotatePage() { rotation = (rotation + 90) % 360; zoom = 1; redraw(); }
+    void rotatePage() { momentum.stop(); rotation = (rotation + 90) % 360; zoom = 1; redraw(); }
 
     private void zoomTo(float factor, float x, float y) {
+        momentum.stop();
         move(factor / zoom, x, y, x, y);
     }
 
@@ -99,6 +107,7 @@ final class PdfPageView extends ImageView {
     @android.annotation.SuppressLint("ClickableViewAccessibility") // Confirmed taps call performClick through the detector.
     @Override public boolean onTouchEvent(MotionEvent event) {
         int action = event.getActionMasked();
+        momentum.track(event, left, top, imageWidth - getWidth(), imageHeight - getHeight());
         if (action == MotionEvent.ACTION_DOWN) {
             multiTouch = false;
             startX = event.getX();
@@ -114,6 +123,7 @@ final class PdfPageView extends ImageView {
             int direction = PageGestures.swipeDirection(event.getX() - startX, event.getY() - startY, swipeDistance);
             if (direction != 0 && PageGestures.canTurnFromViewport(direction, startLeft, startImageWidth, getWidth())) {
                 cancelNavigation(event);
+                momentum.stop();
                 turnPage.accept(direction);
                 return true;
             }

@@ -23,7 +23,7 @@ final class FileContentSearch {
     private final Context context;
     private final Pattern query;
     private final Runnable check;
-    private final boolean privateInput;
+
     private int remaining = TOTAL_BYTES;
     private int opened;
     private boolean limited;
@@ -31,15 +31,11 @@ final class FileContentSearch {
     interface Input { InputStream open() throws IOException; }
 
     FileContentSearch(Context context, String needle, Runnable check) {
-        this(context, needle, check, false);
-    }
-
-    FileContentSearch(Context context, String needle, Runnable check, boolean privateInput) {
         this.context = context;
         String text = compact(needle);
         this.query = Pattern.compile(text.isEmpty() ? "(?!)" : Pattern.quote(text), Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
         this.check = check;
-        this.privateInput = privateInput;
+
     }
 
     static boolean supports(String name, String mime) {
@@ -83,8 +79,7 @@ final class FileContentSearch {
     private FolderSearch.Content pdf(byte[] bytes) throws IOException {
         PDFBoxResourceLoader.init(context.getApplicationContext());
         try (var document = PDDocument.load(new ByteArrayInputStream(bytes),
-                privateInput ? ContainerDocumentProvider.pdfMemory()
-                        : MemoryUsageSetting.setupTempFileOnly().setTempDir(context.getCacheDir()))) {
+                ContainerDocumentProvider.pdfMemory())) {
             if (!document.getCurrentAccessPermission().canExtractContent()) throw new IOException("PDF text unavailable");
             var text = new StringBuilder();
             var stripper = new PDFTextStripper() {

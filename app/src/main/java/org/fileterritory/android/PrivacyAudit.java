@@ -208,13 +208,20 @@ final class PrivacyAudit {
             long cutoff = System.currentTimeMillis() - java.util.concurrent.TimeUnit.DAYS.toMillis(1);
             try (var walk = Files.walk(base, 12)) {
                 var files = walk.limit(20_000).filter(file -> stale(file, cutoff)).limit(100).toList();
+                String[] names = files.stream().map(file -> {
+                    String path = base.relativize(file).toString();
+                    try {
+                        return path + "\n" + android.text.format.Formatter.formatFileSize(activity, Files.size(file))
+                                + " · " + java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT,
+                                java.text.DateFormat.SHORT).format(new java.util.Date(Files.getLastModifiedTime(file).toMillis()));
+                    } catch (IOException ignored) { return path; }
+                }).toArray(String[]::new);
                 activity.runOnUiThread(() -> {
-                    if (activity.isDestroyed() || activity.isFinishing()) return;
+                    if (activity.isDestroyed() || activity.isFinishing()) { return; }
                     if (files.isEmpty()) {
                         android.widget.Toast.makeText(activity, R.string.no_matches, android.widget.Toast.LENGTH_SHORT).show();
                         return;
                     }
-                    String[] names = files.stream().map(file -> base.relativize(file).toString()).toArray(String[]::new);
                     UiControls.menu(new CaptureProtection.DialogBuilder(activity).setTitle(R.string.privacy_cache),
                             names, (dialog, index) -> confirm(activity, R.string.privacy_cache, () -> worker.execute(() -> {
                                 var file = files.get(index);

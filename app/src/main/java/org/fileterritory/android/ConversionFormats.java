@@ -103,7 +103,7 @@ final class ConversionFormats {
     static String[] mediaArguments(Format format, String source, String destination, MediaSettings settings) {
         // Only self-contained demuxers may access the private staging directory.
         String demuxers = "aac,ac3,aiff,amr,ape,asf,au,avi,bmp_pipe,caf,dpx_pipe,eac3,exr_pipe,flac,flv,gif,ico,image2,j2k_pipe,jpeg_pipe,m4v,matroska,mov,mp3,mpeg,mpegts,mpegvideo,nut,ogg,pbm_pipe,pgm_pipe,png_pipe,ppm_pipe,psd_pipe,qoi_pipe,rm,tiff_pipe,wav,webp_pipe,wv";
-        var args = new ArrayList<>(List.of("-nostdin", "-hide_banner", "-loglevel", "quiet", "-y", "-protocol_whitelist", "file,pipe",
+        var args = new ArrayList<>(List.of("-nostdin", "-hide_banner", "-loglevel", "quiet", "-y", "-protocol_whitelist", "saf,pipe",
                 "-format_whitelist", demuxers, "-i", source, "-map_metadata", "-1", "-map_chapters", "-1", "-sn", "-dn"));
         switch (format.category) {
             case AUDIO -> args.addAll(List.of("-map", "0:a:0", "-vn"));

@@ -38,7 +38,7 @@ final class SmbStorage implements RemoteStorage {
                 .withSigningRequired(true).withEncryptData(true).withDfsEnabled(false).withMultiProtocolNegotiate(false)
                 .withAuthenticators(new NtlmAuthenticator.Factory())
                 .withTimeout(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
-                .withSoTimeout(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS).build();
+                .withSoTimeout(2L * TIMEOUT_MILLIS, TimeUnit.MILLISECONDS).build();
     }
 
     static SmbStorage connect(String host, int port, String shareName, String domain, String user, char[] password)

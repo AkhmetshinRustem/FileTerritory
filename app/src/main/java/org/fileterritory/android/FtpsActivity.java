@@ -49,6 +49,7 @@ public final class FtpsActivity extends Activity {
     private List<FtpsClient.Entry> listing = List.of();
     private FtpsClient client;
     private FtpsClient.Entry pendingDownload;
+    private TransferProgress transfer;
     private Appearance.Palette palette;
     private LinearLayout root;
     private TextView status, address;
@@ -606,10 +607,20 @@ public final class FtpsActivity extends Activity {
         if (!"content".equals(uri.getScheme())) return;
         FtpsClient session = client;
         if (request == SAVE && pending != null) {
+            transfer = new TransferProgress(this, false, 1);
+            var progress = transfer;
+            progress.item(0, pending.name());
             run(session, () -> {
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
                     if (output == null) throw new IOException("Cannot write file");
-                    session.download(pending.name(), output, Long.MAX_VALUE);
+                    session.download(pending.name(), new java.io.FilterOutputStream(output) {
+                        long written;
+                        @Override public void write(byte[] data, int start, int length) throws IOException {
+                            RemoteStorage.checkCancelled(progress::cancelled);
+                            out.write(data, start, length);
+                            progress.bytes(written += length);
+                        }
+                    }, Long.MAX_VALUE);
                 } catch (Exception failure) {
                     try { android.provider.DocumentsContract.deleteDocument(getContentResolver(), uri); }
                     catch (Exception ignored) { }
@@ -618,10 +629,21 @@ public final class FtpsActivity extends Activity {
                 return true;
             }, ignored -> status.setText(R.string.ftps_downloaded), R.string.ftps_download_failed);
         } else if (request == UPLOAD) {
+            transfer = new TransferProgress(this, false, 1);
+            var progress = transfer;
+            progress.item(0, getString(R.string.transfer_copying));
             run(session, () -> {
                 try (InputStream input = getContentResolver().openInputStream(uri)) {
                     if (input == null) throw new IOException("Cannot read file");
-                    session.uploadUnique(input);
+                    session.uploadUnique(new java.io.FilterInputStream(input) {
+                        long sent;
+                        @Override public int read(byte[] data, int start, int length) throws IOException {
+                            RemoteStorage.checkCancelled(progress::cancelled);
+                            int count = in.read(data, start, length);
+                            if (count > 0) progress.bytes(sent += count);
+                            return count;
+                        }
+                    });
                 }
                 return session.list();
             }, items -> {
@@ -685,6 +707,10 @@ public final class FtpsActivity extends Activity {
                 T result = task.run();
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing() || client != session) return;
+                    if (transfer != null) {
+                        transfer.dismiss();
+                        transfer = null;
+                    }
                     busy = false;
                     if (connected) {
                         up.setEnabled(!path.isEmpty());
@@ -699,6 +725,10 @@ public final class FtpsActivity extends Activity {
                 session.close();
                 runOnUiThread(() -> {
                     if (isDestroyed() || isFinishing() || client != session) return;
+                    if (transfer != null) {
+                        transfer.dismiss();
+                        transfer = null;
+                    }
                     client = null;
                     busy = false;
                     showLogin(failureMessage);
@@ -758,6 +788,7 @@ public final class FtpsActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        if (transfer != null) transfer.stop();
         if (thumbnails != null) thumbnails.close();
         if (client != null) client.close();
         worker.shutdownNow();

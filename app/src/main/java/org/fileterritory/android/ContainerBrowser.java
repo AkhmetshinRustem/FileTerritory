@@ -307,6 +307,14 @@ final class ContainerBrowser {
         panel.addView(toolbarSlot);
         status = new TextView(activity);
         status.setTextColor(palette.muted());
+        status.setVisibility(View.GONE);
+        status.addTextChangedListener(new android.text.TextWatcher() {
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+                status.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
+            }
+            public void afterTextChanged(android.text.Editable s) {}
+        });
         status.setPadding(dp(12), 0, dp(12), dp(4));
         status.setAccessibilityLiveRegion(TextView.ACCESSIBILITY_LIVE_REGION_POLITE);
         panel.addView(status);
@@ -466,7 +474,7 @@ final class ContainerBrowser {
         Folder current = path.getLast();
         String detail = listing.truncated() ? activity.getString(R.string.container_root_limit) : "";
         if (listing.entries().isEmpty()) detail = activity.getString(R.string.no_items);
-        directoryStatus = path.size() == 1 ? (detail.isEmpty() ? summary : summary + "\n" + detail) : detail;
+        directoryStatus = detail;
         title.setText(current.name());
         up.setEnabled(path.size() > 1);
         entries.clear();
@@ -572,6 +580,8 @@ final class ContainerBrowser {
             }
             if (selecting && path.size() > 1) actions.put(R.string.back, this::navigateUp);
         }
+        actions.put(R.string.properties, () -> showSecure(new CaptureProtection.DialogBuilder(activity)
+                .setTitle(name()).setMessage(summary).setPositiveButton(R.string.ok, null)));
         actions.put(R.string.container_unmount, () -> unmount.accept(this));
         secure(UiControls.menu(new CaptureProtection.DialogBuilder(activity).setTitle(R.string.folder_actions), actions)
                 .setNegativeButton(R.string.cancel, null));
@@ -609,6 +619,8 @@ final class ContainerBrowser {
         if (files.isEmpty() || !attached() || busy || !canEditFolder()) return;
         Folder target = path.getLast();
         var progress = new TransferProgress(activity, false, files.size());
+        progress.showQueue(files.stream().map(uri -> android.net.Uri.decode(
+                java.util.Objects.toString(uri.getLastPathSegment(), ""))).toList());
         changeFolderContents(target, () -> {
             var resolver = activity.getContentResolver();
             var result = TransferBatch.run(files, () -> closed || progress.cancelled(), (index, uri) -> {
@@ -682,7 +694,7 @@ final class ContainerBrowser {
             if (!volume.retain()) return;
             FolderSearch.Result<FatRoot.Entry> found;
             try {
-                var contents = new FileContentSearch(activity, query, cancel::throwIfCanceled, true);
+                var contents = new FileContentSearch(activity, query, cancel::throwIfCanceled);
                 found = FolderSearch.find(rootNode, query, options, (folder, remaining) ->
                         searchChildren(folder, remaining, cancel), cancel::throwIfCanceled, ignored -> {},
                         entry -> contents.find(entry.name(), ContainerPreview.mime(entry.name()), entry.value().size(),

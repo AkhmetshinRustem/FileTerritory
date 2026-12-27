@@ -16,6 +16,9 @@ final class SftpStorage implements RemoteStorage {
     private final Session session;
     private final ChannelSftp channel;
     private final boolean ownsSession;
+    private String home = "";
+
+    String home() { return home; }
 
     private SftpStorage(Session session, ChannelSftp channel, boolean ownsSession) {
         this.session = session;
@@ -48,8 +51,14 @@ final class SftpStorage implements RemoteStorage {
         try {
             channel = (ChannelSftp) session.openChannel("sftp");
             channel.connect(TIMEOUT_MILLIS);
-            return new SftpStorage(session, channel, ownsSession);
-        } catch (JSchException | RuntimeException failure) {
+            var storage = new SftpStorage(session, channel, ownsSession);
+            String path = channel.pwd();
+            if (path.startsWith("/") && path.length() > 1) {
+                storage.home = path.substring(1);
+                channel.cd("/");
+            }
+            return storage;
+        } catch (JSchException | SftpException | RuntimeException failure) {
             if (channel != null) channel.disconnect();
             throw new IOException("Cannot open SFTP channel", failure);
         }

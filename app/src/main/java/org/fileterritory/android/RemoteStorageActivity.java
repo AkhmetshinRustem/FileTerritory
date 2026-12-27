@@ -78,7 +78,91 @@ public final class RemoteStorageActivity extends Activity {
             return insets;
         });
         root.requestApplyInsets();
-        showLogin();
+        String cloud = getIntent().getStringExtra("cloud");
+        if (cloud == null) showLogin();
+        else cloudLogin(cloud);
+    }
+
+    private void cloudLogin(String kind) {
+        boolean s3 = kind.equals("S3");
+        var viewport = new ScrollView(this);
+        var form = UiControls.column(this, 520);
+        form.setOrientation(LinearLayout.VERTICAL);
+        int gap = UiControls.dp(this, 20);
+        form.setPadding(gap, gap, gap, gap);
+        viewport.addView(form, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_HORIZONTAL));
+        root.addView(viewport);
+        var title = text(kind + " · " + getString(R.string.property_read_only));
+        title.setTextSize(22);
+        title.setAccessibilityHeading(true);
+        form.addView(title);
+        EditText url = field(R.string.ftps_server, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        url.setHint(s3 ? "https://bucket.s3.us-east-1.amazonaws.com/" : "https://example.org/dav/");
+        EditText region = field(R.string.ftps_server, "us-east-1", InputType.TYPE_CLASS_TEXT);
+        region.setHint(getString(R.string.cloud_region));
+        region.setContentDescription(getString(R.string.cloud_region));
+        EditText user = field(R.string.ftps_user, "", InputType.TYPE_CLASS_TEXT);
+        EditText password = field(R.string.ftps_password, "", InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        if (s3) {
+            user.setHint(R.string.cloud_access);
+            password.setHint(R.string.cloud_secret);
+        }
+        passwordField = password;
+        var profiles = new ConnectionForm(this, kind, form, palette, worker, () -> busy, saved -> {
+            url.setText(saved.host());
+            user.setText(saved.user());
+            region.setText(saved.endpoint());
+            password.setText(saved.password());
+        });
+        form.addView(url);
+        if (s3) form.addView(region);
+        form.addView(user);
+        form.addView(password);
+        TextView status = text("");
+        status.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        form.addView(status);
+        Button connect = ConnectionForm.button(this, palette, R.string.ftps_connect, true, () -> {});
+        ConnectionForm.add(form, connect);
+        ConnectionForm.add(form, ConnectionForm.button(this, palette, R.string.close, false, this::finish));
+        connect.setOnClickListener(v -> {
+            if (busy) return;
+            String endpoint = url.getText().toString().trim();
+            String area = s3 ? region.getText().toString().trim() : "";
+            String login = user.getText().toString().trim();
+            String secret = password.getText().toString();
+            var parsed = Uri.parse(endpoint);
+            if (!"https".equals(parsed.getScheme()) || parsed.getHost() == null || parsed.getUserInfo() != null
+                    || parsed.getQuery() != null || parsed.getFragment() != null) {
+                url.setError(getString(R.string.ftps_server_invalid));
+                return;
+            }
+            char[] chars = secret.toCharArray();
+            var profile = profiles.snapshot(endpoint, parsed.getPort() < 0 ? 443 : parsed.getPort(), login, area, "", 0, chars, "");
+            Arrays.fill(chars, (char) 0);
+            busy = true;
+            connect.setEnabled(false);
+            status.setText(R.string.loading);
+            worker.execute(() -> {
+                CloudStorage storage = null;
+                try {
+                    storage = new CloudStorage(this, endpoint, s3 ? area : null, login, secret);
+                    storage.list("");
+                    profiles.save(profile);
+                    var opened = storage;
+                    runOnUiThread(() -> {
+                        if (isFinishing() || isDestroyed()) closeAsync(opened);
+                        else RemoteDocumentsProvider.show(this, kind + " · " + parsed.getHost(), opened, null);
+                    });
+                } catch (IOException | RuntimeException | LinkageError error) {
+                    if (storage != null) closeAsync(storage);
+                    runOnUiThread(() -> {
+                        busy = false;
+                        connect.setEnabled(true);
+                        status.setText(R.string.error);
+                    });
+                }
+            });
+        });
     }
 
     private void showLogin() {
@@ -231,7 +315,7 @@ public final class RemoteStorageActivity extends Activity {
                     else {
                         connection = smb ? SmbStorage.connect(hostname, remotePort, endpoint, domainName, username, secret)
                                 : SftpStorage.connect(hostname, remotePort, username, secret, key, identityBytes);
-                        listing = connection.list("");
+                        listing = connection.list(connection instanceof SftpStorage sftp ? sftp.home() : "");
                     }
                     profiles.save(profile);
                 } catch (SftpStorage.KeyMismatch rejected) {
@@ -322,7 +406,7 @@ public final class RemoteStorageActivity extends Activity {
             SftpStorage channel = null;
             try {
                 channel = SftpStorage.attach(session);
-                channel.list("");
+                channel.list(channel.home());
                 var opened = channel;
                 runOnUiThread(() -> {
                     if (isFinishing() || isDestroyed()) { closeAsync(opened); return; }
@@ -689,6 +773,7 @@ public final class RemoteStorageActivity extends Activity {
         }
         if (sources.isEmpty()) return;
         TransferProgress progress = new TransferProgress(this, false, sources.size());
+        progress.showQueue(sources.stream().map(uri -> java.util.Objects.toString(uri.getLastPathSegment(), "")).toList());
         transfer = progress;
         runRemote(() -> {
             int completed = 0;
